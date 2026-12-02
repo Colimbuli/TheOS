@@ -95,6 +95,8 @@ export const PALETTES = {
   bruno:     { o: OUT, s: '#e8b890', e: EYE, h: '#3a2414', c: '#e8e0d0', C: '#b8a890', k: '#6a3a1a', p: '#4a3a2a' },
   papa:      { o: OUT, s: '#f0c098', e: EYE, h: '#5a3418', b: '#9a6a48', c: '#4a7a5a', C: '#2e5a3e', k: '#3a3030', p: '#3a3a4a' },
   lino:      { o: OUT, s: SKIN, e: EYE, h: '#f0d050', m: '#d83a3a', M: '#9a2424', j: '#2a2a32', J: '#16161c', c: '#f4f4f4', C: '#d0d0d8', p: '#3a6ad0' },
+  santa:     { o: OUT, s: '#f4c8a0', e: EYE, h: '#f4f4f8', b: '#f8f8fc', c: '#d02a2a', C: '#9a1818', k: '#f8f8fc', p: '#6a2020' },
+  elf:       { o: OUT, s: '#f0c098', e: EYE, h: '#c88a3a', c: '#2e8a4a', C: '#1e6a34', k: '#d8c040', p: '#2a5a34' },
 };
 
 // Körperbau je Figur: Friedrich klein, Felix groß, Ferdinand mit Locken und Sakko
@@ -104,6 +106,8 @@ const STYLE = {
   friedrich: { small: true },
   lino: { head: 'cap', body: 'vest' },
   papa: { head: 'stubble' },
+  santa: { head: 'stubble', tall: true },
+  elf: { head: 'cap', small: true },
 };
 
 const cache = new Map();
@@ -238,6 +242,20 @@ const ITEM_PAINT = {
     ell(6, 8, 5, 4, (dx) => (dx < -0.3 ? '#c8a070' : '#9a7448'));
     px('#5a3a1a', 3, 4, 6, 1);
     for (const x of [3, 6, 9]) { px('#7a3a12', x - 1, 1, 2, 2); }
+  },
+  diamond: (px) => {
+    px('rgba(0,0,0,0.25)', 3, 11, 6, 2);
+    px('#0a3a5a', 3, 1, 6, 1); px('#0a3a5a', 2, 2, 8, 1);
+    px('#58d8f0', 3, 2, 6, 1); px('#c8ffff', 4, 2, 2, 1);
+    px('#2a9ac8', 3, 3, 6, 2); px('#88f0ff', 3, 3, 2, 2);
+    px('#2a9ac8', 4, 5, 4, 2); px('#2a9ac8', 5, 7, 2, 2); px('#0a3a5a', 5, 9, 2, 1);
+  },
+  gift: (px) => {
+    px('rgba(0,0,0,0.25)', 2, 11, 8, 2);
+    px('#c02a2a', 1, 4, 10, 7); px('#e85050', 2, 5, 8, 5);      // Schachtel
+    px('#f0c838', 5, 4, 2, 7); px('#f0c838', 1, 7, 10, 2);       // Band
+    px('#f0c838', 3, 1, 3, 3); px('#f0c838', 6, 1, 3, 3);        // Schleife
+    px('#fff0a0', 4, 2, 1, 1); px('#fff0a0', 7, 2, 1, 1);
   },
   key: (px, ell) => {
     ell(3.5, 6, 3, 3, '#f0c838'); px('#3a2a10', 3, 5, 1, 2);

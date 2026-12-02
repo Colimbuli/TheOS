@@ -9,7 +9,8 @@ import { sfx, unlockAudio } from './audio.js';
 import { drawTiles, T, TILE, COL, drawDiamond, TALL, tileCutout } from './world.js';
 import Tilt from './tilt.js';
 import Music, { MAP_SONG } from './music.js';
-import { createVillage, createSchool, createShop, createCave, CAVE_SPAWN, createHaunted, HAUNT_SPAWN, CANDLE_VALUES, createValley, createUnder, VALLEY_SPAWN, createMountain, createLair, MOUNTAIN_SPAWN, LAIR_SPAWN, createDwarf, DWARF_SPAWN, createMaze1, createMaze2, createMaze3, createArena, linkPits, MAZE1_SPAWN, ARENA_SPAWN, createCliff, createRuehrberg, RUEHRBERG_SPAWN, createFHouse, createKCellar, createKShop, createKleinfeld, KLEIN_SPAWN } from './maps.js';
+import { createVillage, createSchool, createShop, createCave, CAVE_SPAWN, createHaunted, HAUNT_SPAWN, CANDLE_VALUES, createValley, createUnder, VALLEY_SPAWN, createMountain, createLair, MOUNTAIN_SPAWN, LAIR_SPAWN, createDwarf, DWARF_SPAWN, createMaze1, createMaze2, createMaze3, createArena, linkPits, MAZE1_SPAWN, ARENA_SPAWN, createCliff, createRuehrberg, RUEHRBERG_SPAWN, createFHouse, createKCellar, createKShop, createKleinfeld, KLEIN_SPAWN,
+  createXmas, createXCave, createXPath, createXH1, createXH2, createXH3, createXH4, createXH5, placeGifts, GIFTS, XMAS_SPAWN, XPATH_SPAWN } from './maps.js';
 import { ClimbUI } from './climb.js';
 import { charSprite, heartSprite, itemSprite, slimeSprite, koboldSprite, trollSprite, fireSprite, ghostSprite, witchSprite, grafSprite, batSprite, guardSprite, bomberSprite, bombSprite, rockSprite, mtrollSprite, rockmonSprite, rockBossSprite, dragonSprite } from './sprites.js';
 import { createNPCs, talkTo, ferdinandDoor, leverDialog, HEROES, questHint, ABILITY_NAME, STARTERS, HOME, THEO_BUSH, theoNPC, allHeroes } from './npcs.js';
@@ -50,7 +51,10 @@ function newGame(starter = 'theo') {
     valley: createValley(), under: createUnder(), mountain: createMountain(), lair: createLair(), dwarf: createDwarf(),
     maze1: createMaze1(), maze2: createMaze2(), maze3: createMaze3(), arena: createArena(),
     cliff: createCliff(), ruehrberg: createRuehrberg(),
-    fhouse: createFHouse(), kcellar: createKCellar(), kshop: createKShop(), kleinfeld: createKleinfeld() };
+    fhouse: createFHouse(), kcellar: createKCellar(), kshop: createKShop(), kleinfeld: createKleinfeld(),
+    xmas: createXmas(), xcave: createXCave(), xpath: createXPath(),
+    xh1: createXH1(), xh2: createXH2(), xh3: createXH3(), xh4: createXH4(), xh5: createXH5() };
+  placeGifts(maps);
   linkPits(maps);
   maps.village.npcs = createNPCs(starter);
   if (starter === 'ferdinand') maps.village.setTile(24, 9, T.PATH); // Ferdinand ist schon draußen
@@ -70,6 +74,7 @@ function newGame(starter = 'theo') {
     drg: { won: false, started: false, cooled: 0 },
     climb: { done: false },
     k9: { stage: 0, back: false, taken: [] },
+    x10: { stage: 0, carried: 0, delivered: 0, taken: [], buttons: [false, false, false, false, false, false], painting: false, door: false, done: false },
     fissures: [],
     stats: { hearts: 3, maxHearts: 3, level: 1, xp: 0 },
     step: 0, owned: {}, diamonds: 0, ammo: 0, hasCloak: false,
@@ -141,6 +146,7 @@ function applySave(d0) {
   if (game.drg.won) game.maps.village.openEast();
   if (game.climb.done) game.maps.cliff.rope.hidden = false;
   if (d.k9) { Object.assign(game.k9, d.k9); applyK9(); }
+  if (d.x10) { Object.assign(game.x10, d.x10); applyX10(); }
   const cv = game.cave;
   for (const k of cv.dugCells) { const [x, y] = k.split(',').map(Number); c.setTile(x, y, T.CFLOOR); }
   if (cv.boulder) { c.setTile(24, 11, T.CFLOOR); c.setTile(25, 11, T.BOULDER); }
@@ -213,6 +219,7 @@ const fx = {
   openRiddle(id) { openRiddle(id); },
   jellyTalk() { return jellyTalk(); },
   k9Talk(id) { return k9Talk(id); },
+  x10Talk(id) { return x10Talk(id); },
   startClimb() { startClimb(); },
 };
 
@@ -465,6 +472,8 @@ function update(dt) {
   updateTroll();
   updateSpitters(dt);
   updateSearchlight(dt);
+  updateSwings(dt);
+  updateDrops(dt);
   updateBomberRespawn(dt);
   updateDwarf();
   updateFissures(dt);
@@ -538,6 +547,8 @@ function fromCode(c) {
     maze1: MAZE1_SPAWN, maze2: MAZE1_SPAWN, maze3: MAZE1_SPAWN, arena: ARENA_SPAWN,
     cliff: { x: 2 * TILE, y: 7 * TILE, dir: 3 }, ruehrberg: RUEHRBERG_SPAWN,
     kshop: KLEIN_SPAWN, kleinfeld: KLEIN_SPAWN,
+    xmas: XMAS_SPAWN, xcave: XMAS_SPAWN, xpath: XPATH_SPAWN,
+    xh1: XMAS_SPAWN, xh2: XMAS_SPAWN, xh3: XMAS_SPAWN, xh4: XMAS_SPAWN, xh5: XMAS_SPAWN,
   }[c.mapId];
   const dugCells = [];
   if (c.cave.dug) dugCells.push('15,17');
@@ -545,6 +556,7 @@ function fromCode(c) {
   if (c.mapId === 'maze2' || c.mapId === 'maze3') c = { ...c, mapId: 'maze1' };
   if (c.mapId === 'kshop' || c.mapId === 'kcellar') c = { ...c, mapId: 'kleinfeld' };
   if (c.mapId === 'fhouse') c = { ...c, mapId: 'village' };
+  if (['xcave', 'xh1', 'xh2', 'xh3', 'xh4', 'xh5'].includes(c.mapId)) c = { ...c, mapId: 'xmas' };
   return {
     v: 1, mapId: c.mapId, x: pos.x, y: pos.y, dir: pos.dir, party,
     stats: { level: c.level, xp: c.xp, maxHearts, hearts: maxHearts },
@@ -555,6 +567,7 @@ function fromCode(c) {
     dw: { ...(c.dw || {}), taken: [] },
     lab: { ...(c.lab || {}), taken: [] }, drg: { ...(c.drg || {}) }, climb: { ...(c.climb || {}) },
     k9: { stage: 0, back: false, ...(c.k9 || {}), taken: [] },
+    x10: { stage: 0, carried: 0, delivered: 0, taken: [], buttons: [false, false, false, false, false, false], painting: false, door: false, done: false, ...(c.x10 || {}) },
     starter, rec, mama, hasCloak: c.hasCloak || mama === 2,
     quizIntro: true, seenHints: { felixTalk: true },
   };
@@ -600,6 +613,7 @@ export const CHAPTERS = [
   { n: 7, name: 'Die drei Labyrinthe' },
   { n: 8, name: 'Der Drache vom Buttenberg' },
   { n: 9, name: 'Kleinfeld' },
+  { n: 10, name: 'Das Weihnachtsdorf' },
 ];
 
 // Startet ein Kapitel mit allem, was man bis dahin normalerweise hätte
@@ -626,7 +640,8 @@ function startChapter(n, starter = 'theo') {
       mtn: { statue: true, wall: true, rocks: true, key: true, boss: true, jelly: true, done: true }, dw: dwDone,
       lab: { gate: n === 8, done: n === 8 } });
   }
-  if (n === 9) Object.assign(preset, { mapId: 'village', level: 14, diamonds: 60, lab: { gate: true, done: true }, drg: { won: true }, owned: { ...preset.owned, heart: 3 } });
+  if (n >= 9) Object.assign(preset, { mapId: 'village', level: 14, diamonds: 60, lab: { gate: true, done: true }, drg: { won: true }, owned: { ...preset.owned, heart: 3 } });
+  if (n === 10) Object.assign(preset, { mapId: 'xmas', level: 15, diamonds: 70, k9: { stage: 5, back: true } });
   newGame(starter);
   applySave(fromCode({ step: 7, hasCloak: true, owned: allBasic, ammo: 30, xp: 0, valley: {}, starter, ...preset }));
   game.titleCache = null;
@@ -752,6 +767,7 @@ function interact() {
 
   if (m.id === 'dwarf' && dwarfInteract(tx, ty)) return;
   if (k9Interact(m, tx, ty)) return;
+  if (x10Interact(m, tx, ty)) return;
   if (m.id === 'cliff' && m.wall.some(([x, y]) => x === tx && y === ty)) {
     if (game.climb.done) { goTo('ruehrberg', RUEHRBERG_SPAWN.x, RUEHRBERG_SPAWN.y, RUEHRBERG_SPAWN.dir); sfx.confirm(); return; }
     if (!m.npcs.some((n) => n.id === 'mama')) { dialog.open(['Ohne Sicherung ist das viel zu gefährlich! Mama kommt bestimmt mit.']); return; }
@@ -1577,16 +1593,26 @@ function checkPickups() {
     const st = game.stats;
     if (it.type === 'apple' && st.hearts >= st.maxHearts) continue;
     it.taken = true;
-    if (!it.drop) ({ haunted: game.haunt.taken, valley: game.valley.taken, under: game.valley.taken, mountain: game.mtn.taken, lair: game.mtn.taken, dwarf: game.dw.taken, maze1: game.lab.taken, maze2: game.lab.taken, maze3: game.lab.taken, kshop: game.k9.taken, kleinfeld: game.k9.taken }[m.id] || game.cave.taken).push(it.id);
+    if (!it.drop) ({ haunted: game.haunt.taken, valley: game.valley.taken, under: game.valley.taken, mountain: game.mtn.taken, lair: game.mtn.taken, dwarf: game.dw.taken, maze1: game.lab.taken, maze2: game.lab.taken, maze3: game.lab.taken, kshop: game.k9.taken, kleinfeld: game.k9.taken,
+      xmas: game.x10.taken, xcave: game.x10.taken, xpath: game.x10.taken, xh1: game.x10.taken, xh2: game.x10.taken, xh3: game.x10.taken, xh4: game.x10.taken, xh5: game.x10.taken }[m.id] || game.cave.taken).push(it.id);
     sfx.item();
     switch (it.type) {
       case 'crystal': game.diamonds += 2; fx.toast('Ein Kristall! +2 Diamanten', 2.5); break;
+      case 'diamond': game.diamonds += 1; fx.toast('Puh, Diamant wieder da!', 2); break;
       case 'candy': game.diamonds++; fx.toast('Ein Bonbon! Trick or treat! +1 Diamant', 2.5); break;
       case 'apple': st.hearts = Math.min(st.maxHearts, st.hearts + 1); fx.toast('Mmh, ein Apfel! +1 Herz', 2); break;
       case 'bag':
         game.ammo += 10;
         fx.toast(game.owned.sling ? '+10 Kastanien für Felix!' : '+10 Kastanien – mit einer Schleuder könnte Felix sie werfen.', 3);
         break;
+      case 'gift': {
+        const x = game.x10;
+        x.carried++;
+        const ganz = x.carried + x.delivered;
+        fx.toast(`Ein Geschenk! ${ganz} von 24 gefunden` + (x.stage >= 1 ? ` – ${x.carried} dabei` : ''), 2.5);
+        if (ganz === 24) fx.banner('ALLE 24 GEFUNDEN!', 'Ab damit zum Weihnachtsmann', '#f8d848');
+        break;
+      }
       case 'key': if (m.id === 'kleinfeld') { game.k9.stage = Math.max(game.k9.stage, 4); fx.banner('SCHLÜSSEL GEFUNDEN', 'Er passt in die Tür am Ausgang', '#f8d848'); break; }
         if (m.id === 'mountain') { game.mtn.key = true; fx.banner('SCHLÜSSEL GEFUNDEN', 'Er passt in eine Tür ganz oben am Berg', '#f8d848'); break; }
         if (m.id === 'under') { game.valley.key = true; fx.banner('SCHLÜSSEL GEFUNDEN', 'Er passt in die Felsentür im Tal', '#f8d848'); break; }
@@ -2926,6 +2952,7 @@ function renderWorld(cam) {
   }
   for (const it of m.items) {
     if (it.taken) continue;
+    if (it.blink !== undefined && Math.floor(game.time * (it.blink < 1.2 ? 14 : 7)) % 2) continue;   // verlorener Diamant blinkt
     add(it.y + 12, it.x + 6 - cam.x, it.y + 12 - cam.y, () => {
       const bob = it.type === 'crystal' || it.type === 'key' ? Math.round(Math.sin(game.time * 3 + it.x) * 1.5) : 0;
       g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(Math.round(it.x - cam.x) + 2, Math.round(it.y - cam.y) + 11, 8, 2);
@@ -3420,3 +3447,193 @@ async function boot() {
 window.__theos = { get game() { return game; }, dialog, applySave, goTo: (...a) => goTo(...a), tilt: Tilt, music: Music };
 
 boot();
+
+// --- Kapitel 10: Das Weihnachtsdorf ----------------------------------------------
+// Nach Theos Beschreibung: Weihnachtsmann wecken, 24 Geschenke bringen, Schlüssel holen.
+// Unterwegs die drei schwingenden Bäume und das Knopfrätsel am Bergpfad.
+
+const X10_MAPS = ['xmas', 'xcave', 'xpath', 'xh1', 'xh2', 'xh3', 'xh4', 'xh5'];
+
+function applyX10() {
+  const x = game.x10, xp = game.maps.xpath;
+  for (const id of X10_MAPS) for (const it of game.maps[id].items) if ((x.taken || []).includes(it.id)) it.taken = true;
+  xp.buttons.forEach((bt, i) => { bt.pressed = !!(x.buttons && x.buttons[i]); xp.buttonObjs[i].pressed = bt.pressed; });
+  if (x.door) xp.setTile(...xp.doorTile, T.CFLOOR);
+  if (x.done) xp.setTile(...xp.gateTile, T.CFLOOR);
+}
+
+function giftsFound() { return game.x10.carried + game.x10.delivered; }
+
+function deliverGifts() {
+  const x = game.x10;
+  if (x.carried <= 0) return;
+  x.delivered += x.carried;
+  x.carried = 0;
+  sfx.item();
+  if (x.delivered >= 24) {
+    x.stage = 3;
+    fx.banner('ALLE 24 ABGELIEFERT!', 'Der Weihnachtsmann gibt euch den Schlüssel', '#f8d848');
+  } else fx.toast(`${x.delivered} von 24 liegen jetzt beim Weihnachtsmann.`, 3);
+  save();
+}
+
+function x10Talk(id) {
+  const x = game.x10;
+  if (id === 'santa') {
+    if (x.stage === 0) {
+      return {
+        lines: [
+          'Zzz ... zzz ... noch fünf Minuten ...',
+          'Ihr rüttelt vorsichtig an der Bettdecke.',
+          'Weihnachtsmann: Oh nein! Ich habe verschlafen – und der Sturm hat meinen Sack umgeworfen.',
+          'Weihnachtsmann: Vierundzwanzig Geschenke liegen jetzt überall im Dorf und am Waldweg herum.',
+          'Weihnachtsmann: Ohne sie kann ich nicht losfahren. Bringt ihr sie mir? Einzeln ist auch in Ordnung.',
+        ],
+        after() { x.stage = 1; fx.banner('AUFTRAG', '24 Geschenke einsammeln', '#f8d848'); save(); },
+      };
+    }
+    if (x.stage >= 3) {
+      return { lines: ['Weihnachtsmann: Der Schlüssel passt in das große Tor ganz oben am Bergpfad.', 'Weihnachtsmann: Frohe Weihnachten – und grüßt mir die Rentiere!'] };
+    }
+    if (x.carried > 0) {
+      const n = x.delivered + x.carried;
+      return {
+        lines: [`Weihnachtsmann: ${x.carried} Stück! Her damit.`, n >= 24 ? 'Weihnachtsmann: Das waren alle vierundzwanzig!' : `Weihnachtsmann: Damit sind es ${n} von 24.`],
+        after() { deliverGifts(); },
+      };
+    }
+    return { lines: [`Weihnachtsmann: Erst ${x.delivered} von 24. Schaut auch in den Häusern nach – die Elfen lassen ihre Türen offen.`] };
+  }
+  if (id === 'xelf1') return { lines: ['Elf: Oben am Waldweg habe ich etwas blitzen sehen. Mehrmals sogar.', 'Elf: Aber nimm dich vor den Bäumen in Acht! Die schlagen zu, wenn man ihnen zu nahe kommt.', 'Elf: Einen Diamanten bist du dann erst mal los – schnell aufheben, dann hast du ihn wieder.'] };
+  if (id === 'xelf2') return { lines: ['Elf: In Haus 2 liegt eines oben auf dem Bett. Aber pst, das habe ich dir nicht gesagt.'] };
+  if (id === 'xelf3') {
+    return { lines: game.x10.painting
+      ? ['Elf: Du hast das Bild gesehen? Dann weißt du ja Bescheid: der erste rechts und der mittlere links.']
+      : ['Elf: Oben am Bergpfad sind überall Knöpfe – aber die meisten tun gar nichts.', 'Elf: Bei mir in Haus 3 hängt ein Bild davon. Schau es dir genau an, bevor du hochgehst!'] };
+  }
+  return null;
+}
+
+function checkButtons() {
+  const xp = game.maps.xpath, x = game.x10;
+  const on = xp.buttons.map((b, i) => (b.pressed ? i : -1)).filter((i) => i >= 0);
+  const ok = on.length === 2 && xp.correct.every((i) => on.includes(i));
+  x.buttons = xp.buttons.map((b) => b.pressed);
+  if (ok && !x.door) {
+    x.door = true;
+    xp.setTile(...xp.doorTile, T.CFLOOR);
+    sfx.door();
+    fx.banner('KLACK!', 'Die verschlossene Tür ist aufgegangen', '#a8f070');
+  } else if (!ok && x.door) {
+    x.door = false;
+    xp.setTile(...xp.doorTile, T.BARS);
+    sfx.door();
+    fx.toast('Schnapp! Die Tür fällt wieder zu. Es darf kein Knopf zu viel gedrückt sein.', 3);
+  }
+  save();
+}
+
+function x10Interact(m, tx, ty) {
+  const x = game.x10;
+  if (m.id === 'xh3' && m.isPainting && m.isPainting(tx, ty)) {
+    const erstes = !x.painting;
+    x.painting = true;
+    save();
+    dialog.open([
+      'Ein gemaltes Bild vom Bergpfad. Sechs Knöpfe sind darauf zu sehen.',
+      'Zwei davon sind rot gemalt: der erste Knopf auf der rechten Seite und der mittlere auf der linken.',
+      'Die anderen vier sind grau.',
+    ]);
+    if (erstes) fx.banner('EIN HINWEIS!', 'Erster rechts, mittlerer links', '#88e0ff');
+    return true;
+  }
+  if (m.id === 'xpath') {
+    const i = m.buttons.findIndex((b) => b.x === tx && b.y === ty);
+    if (i >= 0) {
+      const bt = m.buttons[i];
+      bt.pressed = !bt.pressed;
+      m.buttonObjs[i].pressed = bt.pressed;
+      sfx.blip();
+      const an = m.buttons.filter((b) => b.pressed).length;
+      fx.toast(bt.pressed ? `Klick. ${an} von 6 Knöpfen sind gedrückt.` : `Der Knopf springt zurück. ${an} von 6 gedrückt.`, 2);
+      checkButtons();
+      return true;
+    }
+    if (m.doorTile[0] === tx && m.doorTile[1] === ty && m.tile(tx, ty) === T.BARS) {
+      dialog.open(['Eine verschlossene Tür. Sie hat kein Schloss – nur die Knöpfe auf dem Pfad können sie öffnen.',
+        x.painting ? 'Auf dem Bild waren der erste rechts und der mittlere links rot.' : 'Vielleicht weiß jemand im Dorf, welche die richtigen sind?']);
+      return true;
+    }
+    if (m.gateTile[0] === tx && m.gateTile[1] === ty && m.tile(tx, ty) === T.LOCKED) {
+      if (x.stage >= 3) {
+        m.setTile(tx, ty, T.CFLOOR);
+        x.done = true;
+        sfx.door();
+        fx.banner('DAS TOR IST OFFEN!', 'Der Schlüssel vom Weihnachtsmann passt', '#f8d848');
+        save();
+      } else {
+        dialog.open(['Ein großes, verschlossenes Tor.',
+          x.stage >= 1 ? `Der Weihnachtsmann hat den Schlüssel – erst braucht er alle 24 Geschenke. (${x.delivered} von 24)` : 'Abgeschlossen. Vielleicht hat jemand im Dorf den Schlüssel?']);
+      }
+      return true;
+    }
+  }
+  if (m.id === 'xcave' && m.bed && tx === m.bed[0] && ty === m.bed[1] && x.stage === 0) {
+    const d = x10Talk('santa');
+    dialog.open(d.lines, d.after);
+    return true;
+  }
+  return false;
+}
+
+// Die drei schwingenden Bäume: fester Takt, kurzes Schlagfenster, Diamant als Strafe
+function updateSwings(dt) {
+  const m = map();
+  if (!m.swings) return;
+  const L = leader();
+  for (let i = 0; i < m.swings.length; i++) {
+    const sw = m.swings[i], o = m.swingObjs[i];
+    sw.phase = (sw.phase + dt / sw.period) % 1;
+    sw.swing = Math.sin(sw.phase * Math.PI * 2);
+    sw.strike = Math.max(0, sw.strike - dt);
+    o.swing = sw.swing;
+    o.strike = sw.strike;
+    if (sw.phase < 0.44 || sw.phase > 0.56 || game.hurtT > 0 || game.faintT > 0) continue;
+    const [zx, zy, zw, zh] = sw.zone;
+    const px0 = L.x + 8, py0 = L.y + 10;
+    if (px0 < zx * TILE || px0 > (zx + zw) * TILE || py0 < zy * TILE || py0 > (zy + zh) * TILE) continue;
+    sw.strike = 0.35;
+    o.strike = 0.35;
+    swingHit(sw, L);
+  }
+}
+
+function swingHit(sw, L) {
+  const m = map();
+  game.hurtT = 1.2;
+  sfx.hurt();
+  const ox = L.x, oy = L.y;                                   // hier wurde getroffen
+  const dx = L.x + 8 - (sw.x * TILE + 8), dy = L.y + 10 - (sw.y * TILE + 8);
+  const d = Math.hypot(dx, dy) || 1;
+  L.x = Math.max(TILE, Math.min((m.w - 2) * TILE, L.x + (dx / d) * 34));
+  L.y = Math.max(TILE, Math.min((m.h - 2) * TILE, L.y + (dy / d) * 34));
+  regroup();
+  if (game.diamonds > 0) {
+    game.diamonds--;
+    // Der Diamant bleibt an der Trefferstelle liegen – man muss ihn sich zurückholen
+    m.items.push({ id: `xdrop${game.dropN++}`, type: 'diamond', x: ox + 2, y: oy + 2, taken: false, drop: true, blink: 3 });
+    fx.toast('Autsch! Ein Diamant ist weggerollt – schnell aufheben!', 2.5);
+  } else fx.toast('Autsch! Zum Glück hast du keine Diamanten zu verlieren.', 2.5);
+  save();
+}
+
+// Verlorene Diamanten verschwinden nach drei Sekunden
+function updateDrops(dt) {
+  const m = map();
+  if (!m.items) return;
+  for (const it of m.items) {
+    if (it.taken || it.blink === undefined) continue;
+    it.blink -= dt;
+    if (it.blink <= 0) it.taken = true;
+  }
+}

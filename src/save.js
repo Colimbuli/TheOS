@@ -13,7 +13,7 @@ export function snapshot(game) {
     mapId: game.mapId, x: L.x, y: L.y, dir: L.dir,
     party: game.party.map((m) => m.id),
     stats: game.stats, step: game.step, owned: game.owned,
-    k9: game.k9, quizWrong: game.quizWrong, starter: game.starter, rec: game.rec, dw: game.dw, lab: game.lab, drg: { won: game.drg.won }, climb: game.climb, mama: game.mama, theoFound: game.theoFound, mtn: game.mtn,
+    k9: game.k9, x10: game.x10, quizWrong: game.quizWrong, starter: game.starter, rec: game.rec, dw: game.dw, lab: game.lab, drg: { won: game.drg.won }, climb: game.climb, mama: game.mama, theoFound: game.theoFound, mtn: game.mtn,
     diamonds: game.diamonds, ammo: game.ammo, hasCloak: game.hasCloak,
     cave: game.cave, haunt: game.haunt, valley: game.valley, quizStats: game.quizStats, quizIntro: game.quizIntro,
     seenHints: game.seenHints, checkpoint: game.checkpoint,
@@ -47,7 +47,7 @@ const OWN = ['shield', 'strength', 'dig', 'invis', 'sling', 'shovel', 'shield2',
 const VALLEY = ['sword', 'key', 'lever', 'door', 'troll', 'done'];
 const CAVE = ['dug', 'boulder', 'key', 'door', 'statue', 'troll', 'lever', 'secret', 'done'];
 const HAUNT = ['gate', 'front', 'count', 'chest', 'lib', 'candles', 'king', 'door6', 'done'];
-const MAPS = ['village', 'cave', 'haunted', 'valley', 'under', 'mountain', 'lair', 'dwarf', 'maze1', 'maze2', 'maze3', 'arena', 'cliff', 'ruehrberg', 'fhouse', 'kcellar', 'kshop', 'kleinfeld'];
+const MAPS = ['village', 'cave', 'haunted', 'valley', 'under', 'mountain', 'lair', 'dwarf', 'maze1', 'maze2', 'maze3', 'arena', 'cliff', 'ruehrberg', 'fhouse', 'kcellar', 'kshop', 'kleinfeld', 'xmas', 'xpath'];
 const LATE = ['gate', 'done', 'won'];
 const DW = ['theo', 'felix', 'ferd', 'fried', 'lino', 'jelly', 'plates', 'lock', 'done'];
 const STARTERS = ['theo', 'felix', 'ferdinand', 'friedrich', 'lino'];

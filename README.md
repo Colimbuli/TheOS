@@ -133,6 +133,26 @@ Hinterzimmer, wer 3 Fragen in Folge richtig beantwortet; beim anderen Verkäufer
 Draußen wartet Papa und erzählt vom Monster. Ferdinand gräbt durch die Erdmauer zum Hebel, der öffnet die
 Mauer zum Schlüsselraum, der Schlüssel öffnet die Tür zum Ausgang. Dahinter: Fortsetzung folgt (Endboss).
 
+**10 – Das Weihnachtsdorf** (nach Theos Karte und Beschreibung): Die Treppe hinter dem Ausgang von Kleinfeld
+führt in ein verschneites Dorf. In der Höhle rechts schläft der Weihnachtsmann. Weckt man ihn, erzählt er,
+dass der Sturm seinen Sack umgeworfen hat: **24 Geschenke** liegen im Dorf und am Waldweg verstreut.
+Abgeben darf man sie einzeln. Sind alle da, gibt es den **Schlüssel** für das große Tor ganz oben.
+
+| Ort | Was passiert |
+|---|---|
+| Dorf | Fünf Häuser (1 bis 5) um den Weihnachtsbaum, drei Elfen geben Hinweise |
+| Höhle | Bank, Rentiergehege, das Bett des Weihnachtsmanns |
+| Haus 3 | An der Wand hängt ein **Bild vom Bergpfad** – darauf sind zwei der sechs Knöpfe rot gemalt |
+| Waldweg | **Drei schwingende Bäume**. Wer zu nah kommt, wird weggeschlagen und verliert einen Diamanten |
+| Bergpfad | **Sechs Knöpfe**, drei links und drei rechts. Nur das richtige Paar öffnet die verschlossene Tür |
+| Oben | Erst die Knopftür, dahinter das Schlüsseltor – Fortsetzung folgt |
+
+Die Bäume schwingen in festem Takt, jeder etwas versetzt; zwischen ihnen gibt es sichere Stellen. Der
+verlorene Diamant bleibt **drei Sekunden lang blinkend an der Trefferstelle liegen** – wer schnell ist, holt
+ihn zurück. Wer keine Diamanten hat, verliert auch keine. Die richtigen Knöpfe sind der **erste rechts** und
+der **mittlere links**; ist ein dritter gedrückt, fällt die Tür wieder zu. Knöpfe lassen sich erneut
+ausschalten, Raten kostet also nichts außer Zeit.
+
 **Rührberg (in Arbeit):** Nach dem Sieg über den Drachen ist das Geröll am Ostrand von Lindental weg. Der Pfad führt
 zu einer Felswand, Mama kommt mit und sichert am Seil. Das vorderste Kind klettert (Vorderansicht):
 oben steht eine Frage, drei Griffe sind die Antworten – 6 Sekunden Zeit. Falsch oder zu langsam heißt eine

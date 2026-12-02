@@ -795,6 +795,7 @@ export const ROOFS = {
   green: { c: '#3e9a6a', d: '#266a46', l: '#6ccc96' },
   orange: { c: '#d8883a', d: '#a05a20', l: '#f0b070' },
   purple: { c: '#8a4ab8', d: '#5a2e80', l: '#b880e0' },
+  brown: { c: '#8a5a32', d: '#5e3a1e', l: '#b0825a' },
 };
 
 export function drawHouse(g, o, cx, cy) {
@@ -1300,4 +1301,87 @@ export function drawShopSign(g, o, cx, cy) {
   const L = { L: ['1000', '1000', '1000', '1111'], A: ['0110', '1001', '1111', '1001'], D: ['1110', '1001', '1001', '1110'],
     E: ['1111', '1110', '1000', '1111'], N: ['1001', '1101', '1011', '1001'] };
   [...'LADEN'].forEach((ch, i) => L[ch].forEach((row, y) => [...row].forEach((b, x) => { if (b === '1') px(g, '#c8381a', X + 5 + x * 2, Y + 3 + i * 11 + y * 2, 2, 2); })));
+}
+
+// --- Kapitel 10: Weihnachtsdorf ---------------------------------------------------
+
+export function drawXmasTree(g, o, cx, cy, t) {
+  const X = o.x * TILE - cx, Y = o.y * TILE - cy;
+  px(g, 'rgba(0,0,0,0.25)', X + 4, Y + 44, 24, 4);
+  px(g, '#6a4420', X + 13, Y + 38, 6, 8);                                  // Stamm
+  for (let i = 0; i < 4; i++) {                                            // vier Kränze
+    const w = 26 - i * 5, y = Y + 32 - i * 8;
+    px(g, '#1e5a2e', X + 16 - w / 2, y, w, 8);
+    px(g, '#2f8a3c', X + 16 - w / 2 + 1, y, w - 2, 5);
+    px(g, '#5cb84a', X + 16 - w / 2 + 2, y, 4, 3);
+  }
+  px(g, '#1e5a2e', X + 13, Y + 2, 6, 6); px(g, '#2f8a3c', X + 14, Y + 2, 4, 4);
+  const blink = Math.floor(t * 2) % 2 === 0;                               // Kugeln und Lichter
+  for (const [bx, by, c] of [[9, 28, '#e03030'], [21, 26, '#f0c838'], [12, 18, '#3a8af0'], [20, 14, '#e03030'], [16, 34, '#f0c838']]) {
+    px(g, blink ? '#fff6b0' : c, X + bx, Y + by, 3, 3);
+  }
+  px(g, '#f8e068', X + 13, Y - 4, 6, 6); px(g, '#fff6b0', X + 15, Y - 3, 2, 4); px(g, '#fff6b0', X + 13, Y - 1, 6, 2);
+}
+
+// Schwingender Baum: o.swing geht von -1 bis 1, o.strike blendet den Schlag rot
+export function drawSwingTree(g, o, cx, cy) {
+  const X = o.x * TILE - cx, Y = o.y * TILE - cy;
+  px(g, 'rgba(0,0,0,0.25)', X + 2, Y + 28, 20, 4);
+  px(g, '#5a3a1e', X + 9, Y + 16, 6, 14);                                  // Stamm
+  px(g, '#1e4a26', X + 4, Y + 1, 16, 18); px(g, '#1e4a26', X + 2, Y + 4, 20, 12);  // Krone, abgerundet
+  px(g, '#2a6a34', X + 5, Y + 2, 14, 15); px(g, '#2a6a34', X + 3, Y + 5, 18, 9);
+  px(g, '#3f8a44', X + 6, Y + 3, 8, 5); px(g, '#3f8a44', X + 4, Y + 6, 5, 4);
+  px(g, '#1e4a26', X + 14, Y + 12, 6, 4);
+  const s = o.swing || 0, ax = Math.round(s * 13);                         // Ast
+  const c = o.strike > 0 ? '#e85030' : '#6a4424';
+  px(g, c, X + 11, Y + 20, 2 + Math.abs(ax), 3);
+  if (ax < 0) px(g, c, X + 11 + ax, Y + 20, Math.abs(ax), 3);
+  px(g, c, X + 11 + ax, Y + 18, 4, 6);
+  px(g, '#2a6a34', X + 10 + ax, Y + 16, 6, 4);
+}
+
+export function drawButton(g, o, cx, cy) {
+  const X = o.x * TILE - cx, Y = o.y * TILE - cy;
+  px(g, '#3a3a46', X + 2, Y + 4, 12, 9);
+  px(g, '#56566a', X + 3, Y + 5, 10, 7);
+  const on = o.pressed;
+  px(g, on ? '#5ad88a' : '#c84040', X + 4, Y + (on ? 8 : 6), 8, on ? 3 : 5);
+  px(g, on ? '#a8f0c0' : '#e87070', X + 5, Y + (on ? 8 : 6), 6, 1);
+}
+
+// Bild an der Wand: zeigt den Bergpfad mit sechs Knöpfen, zwei davon rot
+export function drawPainting(g, o, cx, cy) {
+  const X = o.x * TILE - cx, Y = o.y * TILE - cy;
+  const W = (o.w || 3) * TILE;
+  px(g, '#6a4420', X, Y, W, 13); px(g, '#9a6a34', X + 1, Y + 1, W - 2, 11);
+  px(g, '#1a2a3a', X + 2, Y + 2, W - 4, 9);
+  px(g, '#8a7a5a', X + 4, Y + 9, W - 8, 2);                                // Pfad
+  px(g, '#5a6a7a', X + 3, Y + 3, W - 6, 4);                                // Fels
+  const n = 6, step = (W - 14) / (n - 1);
+  for (let i = 0; i < n; i++) {
+    const bx = X + 7 + Math.round(i * step), by = Y + (i % 2 ? 4 : 8);
+    px(g, (i === 1 || i === 2) ? '#e03030' : '#88909c', bx, by, 3, 3);
+  }
+}
+
+export function drawReindeer(g, o, cx, cy, t) {
+  const X = o.x * TILE - cx, Y = o.y * TILE - cy;
+  const b = Math.sin(t * 1.4 + (o.x + o.y)) > 0.6 ? 1 : 0;                 // grast ab und zu
+  px(g, 'rgba(0,0,0,0.25)', X + 2, Y + 14, 14, 3);
+  px(g, '#8a5a30', X + 3, Y + 6, 11, 7); px(g, '#a87442', X + 4, Y + 7, 9, 4);
+  px(g, '#6a4424', X + 4, Y + 12, 2, 4); px(g, '#6a4424', X + 11, Y + 12, 2, 4);
+  px(g, '#8a5a30', X + 12, Y + 3 + b, 4, 5); px(g, '#f4e0c0', X + 14, Y + 6 + b, 2, 2);
+  px(g, '#1a1020', X + 15, Y + 5 + b, 1, 1);
+  px(g, '#c8a070', X + 12, Y + b, 1, 4); px(g, '#c8a070', X + 15, Y + b, 1, 4);   // Geweih
+  px(g, '#c8a070', X + 11, Y + 1 + b, 1, 1); px(g, '#c8a070', X + 16, Y + 1 + b, 1, 1);
+}
+
+export function drawBed(g, o, cx, cy) {
+  const X = o.x * TILE - cx, Y = o.y * TILE - cy;
+  const W = (o.w || 2) * TILE, H = (o.h || 1) * TILE;
+  px(g, '#5a3a1e', X, Y, W, H + 4);
+  px(g, '#8a5a2e', X + 1, Y + 1, W - 2, H + 2);
+  px(g, '#f0f0f8', X + 2, Y + 2, W - 4, 7);                                // Kissen
+  px(g, (o.quilt || '#c83040'), X + 2, Y + 9, W - 4, H - 7);               // Decke
+  px(g, 'rgba(255,255,255,0.18)', X + 2, Y + 9, W - 4, 2);
 }

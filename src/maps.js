@@ -6,6 +6,7 @@ import {
   drawBlackboard, drawDesk, drawShelf, drawCounter, drawBarrel, drawPlant, drawWindow,
   drawPumpkin, drawGrave, drawCandle, drawWallBat, drawWallSpider, drawCauldron, drawDeadTree,
   drawChest, drawSearchlight, drawSpitter, drawBrazier, drawCage, drawWheel, drawArrowSlot, drawRuneGate, drawParking, drawWallBlock, drawShopSign,
+  drawXmasTree, drawSwingTree, drawButton, drawPainting, drawReindeer, drawBed,
 } from './world.js';
 
 function addObj(b, o, draw, sortY) {
@@ -1182,6 +1183,7 @@ export function createKleinfeld() {
   b.set(15, 20, T.LOCKED);
   map.exitDoor = [15, 20];
   b.set(16, 22, T.DOWN);
+  map.warps.push({ x: 16, y: 22, to: 'xmas', tx: XMAS_SPAWN.x, ty: XMAS_SPAWN.y, dir: 3 });
   b.rect(11, 19, 7, 1, T.PATH);
 
   for (const [x, y] of [[16, 3], [27, 3], [27, 23], [22, 23], [1, 8], [16, 7]]) b.set(x, y, T.TREE);
@@ -1196,4 +1198,281 @@ export function createKleinfeld() {
   ];
   map.checkpoints = [[2, 7, 16, 18, KLEIN_SPAWN.x, KLEIN_SPAWN.y, 0]];
   return map;
+}
+
+// --- Kapitel 10: Das Weihnachtsdorf ----------------------------------------------
+// Nach Theos Karte: fünf Häuser um den Weihnachtsbaum, rechts die Höhle mit dem
+// schlafenden Weihnachtsmann, oben der Waldweg zum Bergpfad.
+
+export const XMAS_SPAWN = { x: 6 * TILE, y: 25 * TILE, dir: 3 };
+
+// Die 24 Geschenke: [Karte, Kachel-x, Kachel-y]
+export const GIFTS = [
+  ['xmas', 15, 13], ['xmas', 22, 8],                                   // Dorfplatz
+  ['xh1', 3, 2], ['xh1', 8, 6],                                        // Haus 1
+  ['xh2', 2, 2], ['xh2', 11, 3], ['xh2', 6, 7],                        // Haus 2
+  ['xh3', 12, 2], ['xh3', 4, 6],                                       // Haus 3
+  ['xh4', 3, 3], ['xh4', 10, 7],                                       // Haus 4
+  ['xh5', 7, 2], ['xh5', 2, 6], ['xh5', 12, 7],                        // Haus 5
+  ['xcave', 4, 8], ['xcave', 14, 4],                                   // Höhle
+  ['xcave', 17, 12],                                                   // Rentiergehege
+  ['xpath', 6, 21], ['xpath', 17, 16], ['xpath', 4, 11], ['xpath', 20, 7],  // Waldweg
+  ['xpath', 9, 4], ['xpath', 20, 3],                                   // oberer Pfad
+  ['xmas', 4, 20],                                                     // an der Brücke
+];
+
+function xhouse(id, back) {
+  const { map, b } = makeMap({ id, w: 15, h: 10, fill: T.WOOD, edge: T.IWALL, theme: 'inside' });
+  b.rect(0, 0, 15, 2, T.IWALL);
+  b.rect(0, 0, 1, 10, T.IWALL); b.rect(14, 0, 1, 10, T.IWALL);
+  b.rect(0, 9, 15, 1, T.IWALL);
+  b.set(7, 9, T.EXIT);
+  map.warps.push({ x: 7, y: 9, to: 'xmas', tx: back[0] * TILE, ty: back[1] * TILE, dir: 2 });
+  map.checkpoints = [];
+  return { map, b };
+}
+
+export function createXH1() {
+  const { map, b } = xhouse('xh1', [23, 9]);
+  addObj(b, { type: 'shelf', x: 1, y: 1, w: 3 }, drawShelf, 0);
+  addObj(b, { type: 'window', x: 6, y: 0 }, drawWindow, 0);
+  addObj(b, { type: 'window', x: 10, y: 0 }, drawWindow, 0);
+  addObj(b, { type: 'desk', x: 6, y: 4, w: 3 }, drawDesk); b.solid(6, 4, 3, 1);
+  addObj(b, { type: 'shelf', x: 11, y: 5, w: 2 }, drawShelf); b.solid(11, 5, 2, 1);
+  b.rect(5, 6, 5, 2, T.RUG);
+  map.hints = [[1, 2, 13, 8, 'Haus 1. Oben stehen Schrank, Stühle und ein Tisch.']];
+  return map;
+}
+
+export function createXH2() {
+  const { map, b } = xhouse('xh2', [8, 15]);
+  addObj(b, { type: 'bed', x: 1, y: 2, w: 2, h: 1, quilt: '#3a7bd5' }, drawBed); b.solid(1, 2, 2, 1);
+  addObj(b, { type: 'desk', x: 9, y: 3, w: 3, book: true }, drawDesk); b.solid(9, 3, 3, 1);
+  addObj(b, { type: 'window', x: 5, y: 0 }, drawWindow, 0);
+  addObj(b, { type: 'shelf', x: 11, y: 1, w: 2 }, drawShelf, 0);
+  addObj(b, { type: 'plant', x: 1, y: 7 }, drawPlant); b.solid(1, 7);
+  b.rect(5, 5, 4, 3, T.RUG);
+  map.hints = [[1, 2, 13, 8, 'Haus 2 – das größte im Dorf. Oben das Bett, unten der Schreibtisch.']];
+  return map;
+}
+
+export function createXH3() {
+  const { map, b } = xhouse('xh3', [6, 15]);
+  addObj(b, { type: 'plant', x: 2, y: 3 }, drawPlant); b.solid(2, 3);
+  addObj(b, { type: 'plant', x: 12, y: 6 }, drawPlant); b.solid(12, 6);
+  addObj(b, { type: 'desk', x: 9, y: 6, w: 2 }, drawDesk); b.solid(9, 6, 2, 1);
+  addObj(b, { type: 'window', x: 11, y: 0 }, drawWindow, 0);
+  map.painting = addObj(b, { type: 'painting', x: 5, y: 1, w: 3 }, drawPainting, 0);
+  b.solid(5, 1, 3, 1);
+  map.isPainting = (tx, ty) => ty === 1 && tx >= 5 && tx <= 7;
+  b.rect(5, 5, 4, 2, T.RUG);
+  map.hints = [[1, 2, 13, 8, 'Haus 3, das mit der Topf-Pflanze. An der Wand hängt ein Bild ...']];
+  return map;
+}
+
+export function createXH4() {
+  const { map, b } = xhouse('xh4', [19, 15]);
+  addObj(b, { type: 'desk', x: 6, y: 3, w: 3 }, drawDesk); b.solid(6, 3, 3, 1);
+  addObj(b, { type: 'barrel', x: 12, y: 3 }, drawBarrel); b.solid(12, 3);
+  addObj(b, { type: 'window', x: 4, y: 0 }, drawWindow, 0);
+  addObj(b, { type: 'shelf', x: 1, y: 1, w: 2 }, drawShelf, 0);
+  b.rect(5, 6, 5, 2, T.RUG);
+  map.hints = [[1, 2, 13, 8, 'Haus 4 – klein, mit braunem Dach.']];
+  return map;
+}
+
+export function createXH5() {
+  const { map, b } = xhouse('xh5', [17, 21]);
+  addObj(b, { type: 'bed', x: 2, y: 2, w: 2, h: 1, quilt: '#3aa8a0' }, drawBed); b.solid(2, 2, 2, 1);
+  addObj(b, { type: 'bed', x: 10, y: 2, w: 2, h: 1, quilt: '#c83040' }, drawBed); b.solid(10, 2, 2, 1);
+  addObj(b, { type: 'shelf', x: 6, y: 1, w: 3 }, drawShelf, 0);
+  addObj(b, { type: 'desk', x: 6, y: 6, w: 2 }, drawDesk); b.solid(6, 6, 2, 1);
+  addObj(b, { type: 'barrel', x: 13, y: 7 }, drawBarrel); b.solid(13, 7);
+  b.rect(5, 4, 5, 2, T.RUG);
+  map.hints = [[1, 2, 13, 8, 'Haus 5 – hier stehen zwei Betten.']];
+  return map;
+}
+
+export function createXmas() {
+  const { map, b } = makeMap({ id: 'xmas', w: 30, h: 28, fill: T.GRASS, edge: T.TREE, theme: 'village' });
+  b.rect(0, 0, 30, 2, T.TREE); b.rect(0, 26, 30, 2, T.TREE);
+  b.rect(0, 0, 2, 28, T.TREE); b.rect(28, 0, 2, 28, T.TREE);
+  const r = rng(24);
+  for (let i = 0; i < 46; i++) b.set(2 + ((r() * 26) | 0), 2 + ((r() * 24) | 0), T.FLOWER);
+
+  // Wege: vom Eingang unten links über den Dorfplatz zur Höhle und nach oben
+  b.rect(5, 18, 2, 8, T.PATH);     // Eingang nach Norden
+  b.rect(5, 16, 16, 2, T.PATH);    // untere Dorfstraße
+  b.rect(13, 8, 2, 10, T.PATH);    // Mittelachse zum Dorfplatz
+  b.rect(11, 10, 8, 5, T.PATH);    // Dorfplatz
+  b.rect(19, 10, 7, 2, T.PATH);    // zur Höhle
+  b.rect(13, 2, 2, 7, T.PATH);     // nach Norden zum Waldweg
+  b.rect(19, 20, 2, 6, T.PATH);
+  b.rect(15, 20, 6, 2, T.PATH);
+
+  // Eingangstor unten links
+  b.set(5, 26, T.GATE); b.set(6, 26, T.GATE);
+  map.warps.push({ x: 5, y: 26, to: 'kleinfeld', tx: 16 * TILE, ty: 22 * TILE, dir: 1 });
+  map.warps.push({ x: 6, y: 26, to: 'kleinfeld', tx: 16 * TILE, ty: 22 * TILE, dir: 1 });
+
+  // Nordausgang zum Waldweg und Bergpfad
+  b.set(13, 2, T.PATH); b.set(14, 2, T.PATH);
+  map.warps.push({ x: 13, y: 2, to: 'xpath', tx: 11 * TILE, ty: 24 * TILE, dir: 3 });
+  map.warps.push({ x: 14, y: 2, to: 'xpath', tx: 11 * TILE, ty: 24 * TILE, dir: 3 });
+
+  // Fünf Häuser (Nummern nach Theos Durchzählung)
+  addObj(b, { type: 'house', x: 21, y: 4, w: 6, h: 5, roof: ROOFS.red, door: { x: 23, y: 8 } }, drawHouse);
+  b.solid(21, 4, 6, 5); b.free(23, 8);
+  map.warps.push({ x: 23, y: 8, to: 'xh1', tx: 7 * TILE, ty: 8 * TILE - 4, dir: 1 });
+
+  addObj(b, { type: 'house', x: 5, y: 10, w: 7, h: 5, roof: ROOFS.red, door: { x: 8, y: 14 } }, drawHouse);
+  b.solid(5, 10, 7, 5); b.free(8, 14);
+  map.warps.push({ x: 8, y: 14, to: 'xh2', tx: 7 * TILE, ty: 8 * TILE - 4, dir: 1 });
+  b.rect(8, 15, 1, 1, T.PATH);
+
+  addObj(b, { type: 'house', x: 3, y: 19, w: 6, h: 5, roof: ROOFS.red, door: { x: 6, y: 23 } }, drawHouse);
+  b.solid(3, 19, 6, 5); b.free(6, 23);
+  map.warps.push({ x: 6, y: 23, to: 'xh3', tx: 7 * TILE, ty: 8 * TILE - 4, dir: 1 });
+  b.rect(6, 24, 1, 2, T.PATH); b.rect(6, 18, 1, 1, T.PATH);
+
+  addObj(b, { type: 'house', x: 17, y: 12, w: 5, h: 4, roof: ROOFS.brown, door: { x: 19, y: 15 } }, drawHouse);
+  b.solid(17, 12, 5, 4); b.free(19, 15);
+  map.warps.push({ x: 19, y: 15, to: 'xh4', tx: 7 * TILE, ty: 8 * TILE - 4, dir: 1 });
+  b.rect(19, 16, 1, 1, T.PATH);
+
+  addObj(b, { type: 'house', x: 15, y: 18, w: 6, h: 4, roof: ROOFS.brown, door: { x: 17, y: 21 } }, drawHouse);
+  b.solid(15, 18, 6, 4); b.free(17, 21);
+  map.warps.push({ x: 17, y: 21, to: 'xh5', tx: 7 * TILE, ty: 8 * TILE - 4, dir: 1 });
+  b.rect(17, 22, 1, 1, T.PATH);
+
+  // Weihnachtsbaum auf dem Dorfplatz
+  map.tree = addObj(b, { type: 'xtree', x: 14, y: 11, w: 2, h: 2 }, drawXmasTree, 13 * TILE + 8);
+  b.solid(14, 11, 2, 2);
+
+  // Höhleneingang rechts
+  b.rect(25, 8, 3, 6, T.CWALL);
+  b.set(26, 10, T.CFLOOR); b.set(26, 11, T.CFLOOR);
+  map.warps.push({ x: 26, y: 10, to: 'xcave', tx: 3 * TILE, ty: 3 * TILE, dir: 2 });
+  addObj(b, { type: 'sign', x: 24, y: 12, text: 'Höhle' }, drawSign, 13 * TILE); b.solid(24, 12);
+
+  // Brücke am Abhang (links unten) und Truhe
+  b.rect(3, 16, 2, 1, T.PATH);
+  addObj(b, { type: 'chest', x: 22, y: 6, open: false }, drawChest); b.solid(22, 6);
+
+  for (const [x, y] of [[10, 4], [18, 3], [3, 6], [26, 20], [24, 24], [9, 25], [11, 7], [27, 4]]) b.set(x, y, T.TREE);
+  for (const [x, y] of [[12, 6], [20, 18], [8, 8], [23, 22], [2, 12]]) b.set(x, y, T.BUSH);
+
+  map.npcs.push({ id: 'xelf1', pal: 'elf', x: 12 * TILE, y: 9 * TILE, dir: 2, anim: 0, moving: false });
+  map.npcs.push({ id: 'xelf2', pal: 'elf', x: 20 * TILE, y: 13 * TILE, dir: 0, anim: 0, moving: false });
+  map.npcs.push({ id: 'xelf3', pal: 'elf', x: 7 * TILE, y: 22 * TILE, dir: 1, anim: 0, moving: false });
+
+  map.hints = [
+    [4, 22, 10, 26, 'Ein Weihnachtsdorf! Fünf Häuser, ein großer Baum – und rechts eine Höhle.'],
+    [11, 10, 18, 14, 'Der Dorfplatz mit dem Weihnachtsbaum.'],
+    [22, 9, 27, 13, 'Der Höhleneingang. Da drin scheint jemand zu schlafen ...'],
+  ];
+  map.checkpoints = [[3, 16, 27, 26, XMAS_SPAWN.x, XMAS_SPAWN.y, 3]];
+  return map;
+}
+
+export function createXCave() {
+  const { map, b } = makeMap({ id: 'xcave', w: 22, h: 16, fill: T.CFLOOR, edge: T.CWALL, theme: 'cave' });
+  b.rect(0, 0, 22, 2, T.CWALL); b.rect(0, 15, 22, 1, T.CWALL);
+  b.rect(0, 0, 2, 16, T.CWALL); b.rect(21, 0, 1, 16, T.CWALL);
+  b.set(2, 3, T.UP);
+  map.warps.push({ x: 2, y: 3, to: 'xmas', tx: 26 * TILE, ty: 11 * TILE, dir: 2 });
+
+  addObj(b, { type: 'torch', x: 4, y: 2 }, drawTorch, 0);
+  addObj(b, { type: 'torch', x: 12, y: 2 }, drawTorch, 0);
+  addObj(b, { type: 'torch', x: 19, y: 2 }, drawTorch, 0);
+
+  // Bank am Steinweg
+  addObj(b, { type: 'counter', x: 8, y: 5, w: 3 }, drawCounter); b.solid(8, 5, 3, 1);
+
+  // Rentiergehege
+  b.rect(14, 9, 7, 1, T.FENCE); b.rect(14, 14, 7, 1, T.FENCE); b.rect(14, 9, 1, 6, T.FENCE);
+  b.rect(15, 10, 5, 4, T.CFLOOR);
+  for (const [x, y] of [[15, 11], [17, 12], [19, 10]]) addObj(b, { type: 'reindeer', x, y }, drawReindeer);
+  b.solid(15, 11); b.solid(17, 12); b.solid(19, 10);
+
+  // Das Bett des Weihnachtsmanns
+  addObj(b, { type: 'bed', x: 17, y: 4, w: 3, h: 2, quilt: '#c02a2a' }, drawBed); b.solid(17, 4, 3, 2);
+  map.bed = [17, 6];
+  map.npcs.push({ id: 'santa', pal: 'santa', x: 18 * TILE, y: 6 * TILE, dir: 2, anim: 0, moving: false });
+
+  map.hints = [
+    [2, 3, 12, 8, 'Eine warme Höhle. Hinten stehen Rentiere – und da schläft jemand!'],
+  ];
+  map.checkpoints = [];
+  return map;
+}
+
+export const XPATH_SPAWN = { x: 11 * TILE, y: 24 * TILE, dir: 3 };
+
+export function createXPath() {
+  const { map, b } = makeMap({ id: 'xpath', w: 24, h: 26, fill: T.GRASS, edge: T.ROCK, theme: 'village' });
+  b.rect(0, 0, 24, 2, T.ROCK); b.rect(0, 25, 24, 1, T.TREE);
+  b.rect(0, 0, 2, 26, T.ROCK); b.rect(22, 0, 2, 26, T.ROCK);
+  const r = rng(77);
+  for (let i = 0; i < 30; i++) b.set(2 + ((r() * 20) | 0), 3 + ((r() * 21) | 0), T.FLOWER);
+
+  // Waldweg von unten nach oben, dann der Bergpfad nach links
+  b.rect(10, 18, 3, 8, T.PATH);
+  b.rect(10, 14, 9, 4, T.PATH);
+  b.rect(16, 8, 3, 7, T.PATH);
+  b.rect(4, 8, 15, 3, T.PATH);
+  b.rect(4, 3, 3, 6, T.PATH);
+  b.rect(6, 3, 16, 3, T.PATH);
+  map.warps.push({ x: 11, y: 25, to: 'xmas', tx: 13 * TILE, ty: 3 * TILE, dir: 2 });
+  map.warps.push({ x: 12, y: 25, to: 'xmas', tx: 13 * TILE, ty: 3 * TILE, dir: 2 });
+  b.set(11, 25, T.PATH); b.set(12, 25, T.PATH);
+
+  for (const [x, y] of [[8, 20], [14, 22], [6, 16], [20, 13], [3, 13], [19, 20], [9, 11]]) b.set(x, y, T.TREE);
+  for (const [x, y] of [[13, 19], [7, 13], [17, 12], [21, 10]]) b.set(x, y, T.BUSH);
+
+  // Die drei schwingenden Bäume am Waldweg – Takte versetzt
+  map.swings = [
+    { x: 11, y: 20, period: 2.4, phase: 0, swing: 0, strike: 0, zone: [10, 19, 3, 3] },
+    { x: 15, y: 15, period: 2.8, phase: 0.9, swing: 0, strike: 0, zone: [13, 14, 4, 3] },
+    { x: 17, y: 10, period: 2.2, phase: 1.8, swing: 0, strike: 0, zone: [15, 9, 4, 3] },
+  ];
+  map.swingObjs = map.swings.map((sw) => addObj(b, { type: 'swingtree', x: sw.x, y: sw.y, swing: 0, strike: 0 }, drawSwingTree));
+  for (const sw of map.swings) b.solid(sw.x, sw.y);
+
+  // Erdmauer und die sechs Knöpfe auf dem Bergpfad (oben)
+  // Reihenfolge wie auf dem Bild in Haus 3: rechts 1-3, links 1-3
+  map.buttons = [
+    { x: 19, y: 5, side: 'r', pressed: false },   // 0 – erster rechts  (richtig)
+    { x: 14, y: 5, side: 'r', pressed: false },   // 1
+    { x: 9, y: 5, side: 'r', pressed: false },    // 2
+    { x: 20, y: 3, side: 'l', pressed: false },   // 3
+    { x: 15, y: 3, side: 'l', pressed: false },   // 4 – mittlerer links (richtig)
+    { x: 10, y: 3, side: 'l', pressed: false },   // 5
+  ];
+  map.correct = [0, 4];
+  map.buttonObjs = map.buttons.map((bt) => addObj(b, { type: 'button', x: bt.x, y: bt.y, pressed: false }, drawButton, 0));
+
+  // Verschlossene Tür (Knöpfe) und dahinter das Schlüsseltor
+  b.rect(2, 2, 3, 1, T.CWALL);
+  b.set(4, 2, T.BARS);
+  map.doorTile = [4, 2];
+  b.rect(2, 0, 3, 2, T.CFLOOR); b.rect(1, 0, 1, 3, T.CWALL);
+  b.set(3, 0, T.LOCKED);
+  map.gateTile = [3, 0];
+
+  map.hints = [
+    [10, 18, 13, 24, 'Der Waldweg. Vorsicht – die Bäume hier schlagen zu, wenn man zu nah kommt!'],
+    [4, 3, 21, 9, 'Der Bergpfad. Überall Knöpfe ... welche sind die richtigen?'],
+    [2, 1, 6, 2, 'Eine verschlossene Tür. Die Knöpfe müssen stimmen.'],
+  ];
+  map.checkpoints = [[9, 14, 20, 24, XPATH_SPAWN.x, XPATH_SPAWN.y, 3]];
+  return map;
+}
+
+// Legt die 24 Geschenke auf die Karten
+export function placeGifts(maps) {
+  GIFTS.forEach(([id, x, y], i) => {
+    const m = maps[id];
+    if (m) m.items.push({ id: `gift${i + 1}`, type: 'gift', x: x * TILE + 2, y: y * TILE + 2, taken: false });
+  });
 }

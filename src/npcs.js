@@ -85,6 +85,7 @@ const LOTTE_TIPS = {
 };
 
 export function questHint(game) {
+  if (['xmas', 'xcave', 'xpath', 'xh1', 'xh2', 'xh3', 'xh4', 'xh5'].includes(game.mapId)) return xmasHint(game);
   if (game.mapId === 'dwarf') return dwarfHint(game);
   if (game.mapId === 'fhouse') return 'Quest: Hinunter in den Keller';
   if (game.mapId === 'kcellar') return 'Quest: Schiebt die Kisten weg (Felix)';
@@ -108,6 +109,19 @@ export function questHint(game) {
   if (game.drg && game.drg.won) return game.climb.done ? 'Frei! Besucht Rührberg (Osten)' : 'Neu: Der Weg nach Rührberg (Osten)';
   if (game.step >= 7) return 'Ziel: Die Höhle im Buttenberg (Norden)';
   return villageGoal(game);
+}
+
+// Kapitel 10: Das Weihnachtsdorf
+function xmasHint(game) {
+  const x = game.x10;
+  if (x.done) return 'Das Tor ist offen – Fortsetzung folgt!';
+  if (x.stage === 0) return 'Quest: Weckt den Weihnachtsmann in der Höhle';
+  if (x.stage < 3) {
+    const n = x.delivered + x.carried;
+    return `Quest: Geschenke sammeln – ${n} von 24` + (x.carried ? ` (${x.carried} dabei)` : '');
+  }
+  if (!x.door) return 'Quest: Die zwei richtigen Knöpfe am Bergpfad';
+  return 'Ziel: Das große Tor ganz oben';
 }
 
 function dwarfHint(game) {
@@ -275,6 +289,9 @@ export function talkTo(n, game, fx) {
 
     case 'kseller1': case 'kseller2': case 'papa':
       return fx.k9Talk(n.id);
+
+    case 'santa': case 'xelf1': case 'xelf2': case 'xelf3':
+      return fx.x10Talk(n.id);
 
     case 'ruehr_kid':
       return { lines: ['Junge: Ihr habt den Drachen besiegt? Echt jetzt?! Erzählt mal!'] };
