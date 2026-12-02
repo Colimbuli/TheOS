@@ -75,6 +75,7 @@ function newGame(starter = 'theo') {
     climb: { done: false },
     k9: { stage: 0, back: false, taken: [] },
     x10: { stage: 0, carried: 0, delivered: 0, taken: [], buttons: [false, false, false, false, false, false], painting: false, door: false, done: false },
+    magnetT: 0, magnetCD: 0, bHoldT: 0, bUsed: false,
     fissures: [],
     stats: { hearts: 3, maxHearts: 3, level: 1, xp: 0 },
     step: 0, owned: {}, diamonds: 0, ammo: 0, hasCloak: false,
@@ -474,6 +475,7 @@ function update(dt) {
   updateSearchlight(dt);
   updateSwings(dt);
   updateDrops(dt);
+  updateMagnet(dt);
   updateBomberRespawn(dt);
   updateDwarf();
   updateFissures(dt);
@@ -717,6 +719,7 @@ function updateLeader(dt) {
   if (game.actT > 0) { game.actT -= dt; L.moving = false; return; }
   if (input.splitPressed) { toggleSplit(); return; }
   if (input.swapPressed) { switchLeader(); return; }
+  if (magnetInput(dt)) return;
   if (input.bPressed) { useAbility(); return; }
   if (input.aPressed) { interact(); return; }
 
@@ -2847,6 +2850,21 @@ function drawLeader(cam) {
   if (game.sprintT > 0) { g.fillStyle = 'rgba(200,240,255,0.5)'; for (let i = 1; i <= 3; i++) g.fillRect(sx + 8 - DIRV[L.dir][0] * (6 + i * 4), sy + 10 - DIRV[L.dir][1] * (4 + i * 4), 2, 1); }
   if (game.swingT > 0 && L.dir !== 1) drawShovel(L, sx, sy);
   if (game.shieldT > 0) drawShield(sx, sy);
+  if (game.magnetT > 0) drawMagnet(sx, sy);
+}
+
+// Drei Ringe, die nach innen laufen – zeigt die Reichweite der Magnetkraft
+function drawMagnet(sx, sy) {
+  const p = 1 - game.magnetT / MAGNET_TIME;
+  g.save();
+  g.lineWidth = 1;
+  for (let i = 0; i < 3; i++) {
+    const f = ((p * 1.6 + i / 3) % 1);
+    const r = MAGNET_R * (1 - f);
+    g.strokeStyle = `rgba(136,240,255,${(0.55 * f).toFixed(2)})`;
+    g.beginPath(); g.arc(sx + 8, sy + 10, Math.max(2, r), 0, Math.PI * 2); g.stroke();
+  }
+  g.restore();
 }
 
 function bubble(e, cam) {
@@ -3636,4 +3654,89 @@ function updateDrops(dt) {
     it.blink -= dt;
     if (it.blink <= 0) it.taken = true;
   }
+}
+
+// --- Friedrichs Magnetkraft (100 Diamanten) --------------------------------------
+// Kurz B = Tarnzauber wie bisher. B gedrückt halten = Magnet: zieht alle Diamanten
+// und Gegner in der Nähe heran. Angezogene Gegner lassen einen Diamanten fallen.
+
+const MAGNET_HOLD = 0.35;   // so lange halten
+const MAGNET_TIME = 1.1;    // so lange zieht es
+const MAGNET_CD = 18;       // Abklingzeit
+const MAGNET_R = 112;       // Reichweite in Pixeln
+const BOSSE = ['trollboss', 'rockboss', 'dragon'];
+
+// Liefert true, wenn der Tastendruck vom Magneten verbraucht wurde
+function magnetInput(dt) {
+  const L = leader();
+  if (L.id !== 'friedrich' || !game.owned.magnet) { game.bHoldT = 0; game.bUsed = false; return false; }
+  if (input.b) {
+    game.bHoldT += dt;
+    if (!game.bUsed && game.bHoldT >= MAGNET_HOLD) {
+      game.bUsed = true;
+      startMagnet(L);
+    }
+    return true;                                   // Tarnzauber erst beim Loslassen
+  }
+  const kurz = game.bHoldT > 0 && !game.bUsed;
+  game.bHoldT = 0;
+  game.bUsed = false;
+  if (kurz) { useAbility(); return true; }
+  return false;
+}
+
+function startMagnet(L) {
+  if (game.magnetCD > 0) {
+    sfx.bump();
+    float(`${Math.ceil(game.magnetCD)}s`, L.x + 8, L.y - 10, '#ffb0b0');
+    return;
+  }
+  game.magnetT = MAGNET_TIME;
+  game.magnetCD = MAGNET_CD;
+  sfx.invisOn();
+  float('Magnet!', L.x + 8, L.y - 18, '#88f0ff');
+}
+
+function updateMagnet(dt) {
+  game.magnetCD = Math.max(0, game.magnetCD - dt);
+  if (game.magnetT <= 0) return;
+  game.magnetT = Math.max(0, game.magnetT - dt);
+  const m = map(), L = leader();
+  const zx = L.x + 8, zy = L.y + 10;
+
+  for (const it of m.items) {                      // Gegenstände heranziehen
+    if (it.taken) continue;
+    const dx = zx - (it.x + 6), dy = zy - (it.y + 6), d = Math.hypot(dx, dy);
+    if (d > MAGNET_R || d < 1) continue;
+    const v = 300 * dt;
+    it.x += (dx / d) * Math.min(v, d);
+    it.y += (dy / d) * Math.min(v, d);
+    if (it.blink !== undefined) it.blink = Math.max(it.blink, 0.5);   // verlorener Diamant bleibt länger
+  }
+
+  for (const e of m.enemies || []) {               // Gegner heranziehen
+    if (!e.alive || BOSSE.includes(e.type)) continue;
+    const dx = zx - (e.x + 8), dy = zy - (e.y + 8), d = Math.hypot(dx, dy);
+    if (d > MAGNET_R) continue;
+    if (d < 13) { magnetKill(e); continue; }
+    const v = 230 * dt;
+    e.x += (dx / d) * Math.min(v, d - 12);
+    e.y += (dy / d) * Math.min(v, d - 12);
+    e.stunT = Math.max(e.stunT, 0.3);
+  }
+}
+
+// Angezogene Gegner werden eingesammelt – auch gepanzerte, dafür kostet die Kraft 100 Diamanten
+function magnetKill(e) {
+  const m = map();
+  e.alive = false;
+  game.kills++;
+  sfx.pop();
+  burst(e.x + 8, e.y + 8, CONFETTI, 18, 60);
+  fx.gainXP({ slime: 3, kobold: 6, bat: 2, guard: 6, bomber: 5, mtroll: 5, rockmon: 6 }[e.type] || 3, e.x + 8, e.y);
+  if (e.guard && m.enemies.filter((x) => x.guard && x.alive).length === 0) {
+    fx.toast('Die Wächter sind besiegt! Schnell zum Käfig!', 3);
+  }
+  m.items.push({ id: `mag${game.dropN++}`, type: 'diamond', x: e.x + 2, y: e.y + 2, taken: false, drop: true });
+  float('+1', e.x + 8, e.y - 8, '#88f0ff');
 }

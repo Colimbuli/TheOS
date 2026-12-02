@@ -38,12 +38,12 @@ export const saveSlot = (game, n) => write(SLOT(n), snapshot(game));
 export const loadSlot = (n) => read(SLOT(n));
 
 // --- Speichercode -----------------------------------------------------------------
-// 28 Zeichen, z. B. "K7QX-M2PA-9ZRB-4HTD-AB2C-QQ3A-XY7B" (ältere Codes mit 16, 20 oder 24 Zeichen gelten weiter).
+// 32 Zeichen, z. B. "K7QX-M2PA-9ZRB-4HTD-AB2C-QQ3A-XY7B-M4KD" (ältere Codes mit 16, 20, 24 oder 28 Zeichen gelten weiter).
 // Enthält Fortschritt, Fähigkeiten, Diamanten, Level.
 // Man startet am Anfang der jeweiligen Karte; Gegenstände in Höhle/Spukhaus liegen wieder da.
 
 const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // ohne 0/O und 1/I/L-Verwechslung
-const OWN = ['shield', 'strength', 'dig', 'invis', 'sling', 'shovel', 'shield2', 'sword', 'legs'];
+const OWN = ['shield', 'strength', 'dig', 'invis', 'sling', 'shovel', 'shield2', 'sword', 'legs', 'magnet'];
 const VALLEY = ['sword', 'key', 'lever', 'door', 'troll', 'done'];
 const CAVE = ['dug', 'boulder', 'key', 'door', 'statue', 'troll', 'lever', 'secret', 'done'];
 const HAUNT = ['gate', 'front', 'count', 'chest', 'lib', 'candles', 'king', 'door6', 'done'];
@@ -55,12 +55,17 @@ const MTN = ['statue', 'wall', 'rocks', 'key', 'boss', 'jelly', 'done'];
 
 const mapIndex = (s) => Math.max(0, MAPS.indexOf(s.mapId === 'school' || s.mapId === 'shop' ? 'village' : s.mapId));
 
-// Feldliste: [Bitbreite, Wert lesen]. v = 1 (16 Zeichen), 2 (20 Zeichen) 3 (24 Zeichen) oder 4 (aktuell, 28 Zeichen)
+// Feldliste: [Bitbreite, Wert lesen]. v = 1 (16), 2 (20), 3 (24), 4 (28) oder 5 (aktuell, 32 Zeichen)
 function fields(v = 3) {
   const flags = (names, obj) => names.reduce((v, n, i) => v | ((obj && obj[n] ? 1 : 0) << i), 0);
   // Kapitel 5 und die freie Startfigur stecken in den obersten 14 Bits – die waren in v2-Codes
   // immer 0, deshalb bleiben alte Codes gültig (Startfigur Theo, Kapitel 5 nicht begonnen).
   return [
+    ...(v >= 5 ? [
+      [2, (s) => Math.min(3, (s.x10 && s.x10.stage) || 0)],
+      [5, (s) => Math.min(24, (s.x10 && s.x10.delivered) || 0)],
+      [3, (s) => ((s.x10 && s.x10.painting ? 1 : 0) | (s.x10 && s.x10.door ? 2 : 0) | (s.x10 && s.x10.done ? 4 : 0))],
+    ] : []),
     ...(v >= 4 ? [
       [3, (s) => Math.min(7, (s.k9 && s.k9.stage) || 0)],
       [1, (s) => (s.k9 && s.k9.back ? 1 : 0)],
@@ -79,7 +84,7 @@ function fields(v = 3) {
     ]),
     [3, (s) => s.step],
     [1, (s) => (s.hasCloak ? 1 : 0)],
-    [v === 1 ? 7 : v === 2 ? 8 : 9, (s) => flags(OWN, s.owned)],
+    [v === 1 ? 7 : v === 2 ? 8 : v === 3 || v === 4 ? 9 : 10, (s) => flags(OWN, s.owned)],
     [2, (s) => Math.min(3, (s.owned && s.owned.heart) || 0)],
     [10, (s) => Math.min(1023, s.diamonds)],
     [8, (s) => Math.min(255, s.ammo)],
@@ -93,8 +98,8 @@ function fields(v = 3) {
   ];
 }
 
-const LEN = { 1: 16, 2: 20, 3: 24, 4: 28 };
-const BYTES = { 1: 10, 2: 12, 3: 14, 4: 15 };
+const LEN = { 1: 16, 2: 20, 3: 24, 4: 28, 5: 32 };
+const BYTES = { 1: 10, 2: 12, 3: 14, 4: 15, 5: 18 };
 
 // FNV-1a über alle Bytes – erkennt Tippfehler zuverlässig
 function checksum(n, v = 3) { return checksumN(n, BYTES[v]); }
@@ -107,17 +112,17 @@ function checksumN(n, bytes) {
 
 export function encodeCode(snap) {
   let n = 0n;
-  for (const [bits, get] of fields(4)) n = (n << BigInt(bits)) | BigInt(get(snap) & ((1 << bits) - 1));
-  n = (n << 8n) | BigInt(checksum(n, 4));
+  for (const [bits, get] of fields(5)) n = (n << BigInt(bits)) | BigInt(get(snap) & ((1 << bits) - 1));
+  n = (n << 8n) | BigInt(checksum(n, 5));
   let s = '';
-  for (let i = 0; i < LEN[4]; i++) { s = ABC[Number(n & 31n)] + s; n >>= 5n; }
+  for (let i = 0; i < LEN[5]; i++) { s = ABC[Number(n & 31n)] + s; n >>= 5n; }
   return s.match(/.{4}/g).join('-');
 }
 
 // Liefert die Rohwerte oder null, wenn der Code ungültig ist
 export function decodeCode(code) {
   const clean = String(code).toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/0/g, 'O').replace(/1/g, 'I');
-  const v = { 16: 1, 20: 2, 24: 3, 28: 4 }[clean.length] || 0;
+  const v = { 16: 1, 20: 2, 24: 3, 28: 4, 32: 5 }[clean.length] || 0;
   if (!v) return null;
   let n = 0n;
   for (const ch of clean) {
@@ -140,7 +145,8 @@ export function decodeCode(code) {
   if (v === 1) { vals.splice(11, 0, 0); vals.unshift(0, 0, 0, 0); } // alte Codes: kein Tal-Fortschritt
   if (v < 3) vals.unshift(0, 0, 0, 0);
   if (v < 4) vals.unshift(0, 0);
-  const [k9stage, k9back, climb, mapExt, late, dw, starter, rec, mama, mtn, step, cloak, own, hearts, diamonds, ammo, level, xp, cave, haunt, target, valley, map] = vals;
+  if (v < 5) vals.unshift(0, 0, 0);
+  const [x10stage, x10deliv, x10flags, k9stage, k9back, climb, mapExt, late, dw, starter, rec, mama, mtn, step, cloak, own, hearts, diamonds, ammo, level, xp, cave, haunt, target, valley, map] = vals;
   const unpack = (names, v) => Object.fromEntries(names.map((nm, i) => [nm, !!(v >> i & 1)]));
   const owned = Object.fromEntries(OWN.filter((_, i) => own >> i & 1).map((k) => [k, true]));
   if (hearts) owned.heart = hearts;
@@ -149,6 +155,7 @@ export function decodeCode(code) {
     cave: unpack(CAVE, cave), haunt: { ...unpack(HAUNT, haunt), target: Math.max(5, target) }, valley: unpack(VALLEY, valley),
     starter: STARTERS[starter], rec: unpack(STARTERS, rec), mama: mama ? 2 : 0, mtn: unpack(MTN, mtn), dw: unpack(DW, dw),
     lab: { gate: !!(late & 1), done: !!(late & 2) }, drg: { won: !!(late & 4) }, climb: { done: !!climb }, k9: { stage: k9stage, back: !!k9back },
+    x10: { stage: x10stage, delivered: x10deliv, carried: 0, painting: !!(x10flags & 1), door: !!(x10flags & 2), done: !!(x10flags & 4) },
     mapId: MAPS[(mapExt << 3) | map] || 'village',
   };
 }

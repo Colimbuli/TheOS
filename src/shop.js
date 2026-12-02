@@ -10,6 +10,7 @@ export const CATALOG = [
   { id: 'sling', name: 'Kastanien-Schleuder', price: 12, desc: 'Felix schießt Kastanien auf Gegner (B, wenn nichts im Weg ist).' },
   { id: 'shovel', name: 'Schaufelschlag', price: 12, desc: 'Ferdinand haut Gegner mit der Schaufel weg (B).' },
   { id: 'shield2', name: 'Großer Schild', price: 15, needs: 'shield', desc: 'Theos Schild hält doppelt so lange.' },
+  { id: 'magnet', name: 'Friedrichs Magnetkraft', price: 100, needs: 'invis', desc: 'B gedrückt halten: zieht alle Diamanten und Gegner in der Nähe an. Angezogene Gegner lassen einen Diamanten fallen.' },
   { id: 'heart', name: 'Herzcontainer', price: 20, max: 3, desc: '+1 Herz für die ganze Gruppe (höchstens 3 Stück).' },
   { id: 'nuts', name: '10 Kastanien', price: 2, repeat: true, desc: 'Munition für Felix\' Schleuder.' },
   { id: 'potion', name: 'Heiltrank', price: 3, repeat: true, desc: 'Füllt sofort alle Herzen auf.' },
@@ -29,7 +30,7 @@ export function itemState(game, item) {
 export function buy(game, item) {
   const st = itemState(game, item);
   if (st.owned) return { ok: false, msg: 'Das habt ihr schon!' };
-  if (item.needs && !game.owned[item.needs]) return { ok: false, msg: 'Dafür braucht Theo zuerst den Schutzschild.' };
+  if (item.needs && !game.owned[item.needs]) return { ok: false, msg: item.needs === 'invis' ? 'Dafür braucht Friedrich zuerst den Tarnzauber.' : 'Dafür braucht Theo zuerst den Schutzschild.' };
   if (game.diamonds < item.price) return { ok: false, msg: `Zu wenig Diamanten! Lerne in der Schule, dann bekommst du mehr.` };
   game.diamonds -= item.price;
   const s = game.stats;
