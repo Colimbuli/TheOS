@@ -189,7 +189,8 @@ projiziert (`Tilt.warpGround` in `src/tilt.js`).
 ## Musik
 
 Eigene 8-Bit-Stücke, live im Browser erzeugt (`src/music.js`, keine Audiodateien): Titel, Dorf, Schule/Laden,
-Höhlen, Spukhaus, Tal der Trolle, Bergpfad, Zwergenhallen, Lavahöhle, ein Boss-Thema und das Drachen-Finale für Troll und Riesen-Felsmonster. Beim Ortswechsel
+Höhlen, Spukhaus, Tal der Trolle, Bergpfad, Zwergenhallen, Lavahöhle, ein Boss-Thema und das Drachen-Finale für Troll und Riesen-Felsmonster.
+Im Weihnachtsdorf spielt „Jingle Bells“ (James Lord Pierpont, 1857, gemeinfrei) als Chiptune. Beim Ortswechsel
 wird übergeblendet. Ein/aus mit **M** oder im Pause-Menü; der Browser merkt sich die Einstellung.
 Neue Stücke: in `SONGS` Tempo, Akkorde (1 pro Takt) und Melodie (8 Achtel pro Takt) eintragen –
 Bass, Begleitung und Schlagzeug entstehen automatisch.
