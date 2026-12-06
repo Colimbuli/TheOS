@@ -1689,7 +1689,10 @@ function checkWarps() {
   }
   if (m.id === 'kleinfeld' && m.tile(tx, ty) === T.DOWN) {
     if (game.k9.stage < 6) { game.k9.stage = 6; endChapter(9); }
-    else { L.y -= 12; regroup(); fx.toast('Fortsetzung folgt: Das Monster von Kleinfeld!', 3); }
+    else {
+      goTo('xmas', XMAS_SPAWN.x, XMAS_SPAWN.y, XMAS_SPAWN.dir);
+      if (!game.seenHints.xmasBanner) { game.seenHints.xmasBanner = true; fx.banner('KAPITEL 10', 'Das Weihnachtsdorf', '#88e0ff'); }
+    }
     return;
   }
   if (m.id === 'maze3' && ty >= 25) {

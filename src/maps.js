@@ -1183,7 +1183,6 @@ export function createKleinfeld() {
   b.set(15, 20, T.LOCKED);
   map.exitDoor = [15, 20];
   b.set(16, 22, T.DOWN);
-  map.warps.push({ x: 16, y: 22, to: 'xmas', tx: XMAS_SPAWN.x, ty: XMAS_SPAWN.y, dir: 3 });
   b.rect(11, 19, 7, 1, T.PATH);
 
   for (const [x, y] of [[16, 3], [27, 3], [27, 23], [22, 23], [1, 8], [16, 7]]) b.set(x, y, T.TREE);
@@ -1257,7 +1256,7 @@ export function createXH2() {
 }
 
 export function createXH3() {
-  const { map, b } = xhouse('xh3', [6, 15]);
+  const { map, b } = xhouse('xh3', [6, 24]);
   addObj(b, { type: 'plant', x: 2, y: 3 }, drawPlant); b.solid(2, 3);
   addObj(b, { type: 'plant', x: 12, y: 6 }, drawPlant); b.solid(12, 6);
   addObj(b, { type: 'desk', x: 9, y: 6, w: 2 }, drawDesk); b.solid(9, 6, 2, 1);
@@ -1271,7 +1270,7 @@ export function createXH3() {
 }
 
 export function createXH4() {
-  const { map, b } = xhouse('xh4', [19, 15]);
+  const { map, b } = xhouse('xh4', [19, 16]);
   addObj(b, { type: 'desk', x: 6, y: 3, w: 3 }, drawDesk); b.solid(6, 3, 3, 1);
   addObj(b, { type: 'barrel', x: 12, y: 3 }, drawBarrel); b.solid(12, 3);
   addObj(b, { type: 'window', x: 4, y: 0 }, drawWindow, 0);
@@ -1282,7 +1281,7 @@ export function createXH4() {
 }
 
 export function createXH5() {
-  const { map, b } = xhouse('xh5', [17, 21]);
+  const { map, b } = xhouse('xh5', [17, 22]);
   addObj(b, { type: 'bed', x: 2, y: 2, w: 2, h: 1, quilt: '#3aa8a0' }, drawBed); b.solid(2, 2, 2, 1);
   addObj(b, { type: 'bed', x: 10, y: 2, w: 2, h: 1, quilt: '#c83040' }, drawBed); b.solid(10, 2, 2, 1);
   addObj(b, { type: 'shelf', x: 6, y: 1, w: 3 }, drawShelf, 0);
@@ -1312,8 +1311,8 @@ export function createXmas() {
 
   // Eingangstor unten links
   b.set(5, 26, T.GATE); b.set(6, 26, T.GATE);
-  map.warps.push({ x: 5, y: 26, to: 'kleinfeld', tx: 16 * TILE, ty: 22 * TILE, dir: 1 });
-  map.warps.push({ x: 6, y: 26, to: 'kleinfeld', tx: 16 * TILE, ty: 22 * TILE, dir: 1 });
+  map.warps.push({ x: 5, y: 26, to: 'kleinfeld', tx: 16 * TILE, ty: 21 * TILE, dir: 1 });
+  map.warps.push({ x: 6, y: 26, to: 'kleinfeld', tx: 16 * TILE, ty: 21 * TILE, dir: 1 });
 
   // Nordausgang zum Waldweg und Bergpfad
   b.set(13, 2, T.PATH); b.set(14, 2, T.PATH);
