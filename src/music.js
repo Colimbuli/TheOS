@@ -101,7 +101,19 @@ export const SONGS = {
 };
 
 // Welches Stück wo läuft
-export const MAP_SONG = { village: 'village', school: 'inside', shop: 'inside', cave: 'cave', under: 'cave', lair: 'cave', haunted: 'haunted', valley: 'valley', mountain: 'mountain', dwarf: 'dwarf', maze1: 'valley', maze2: 'cave', maze3: 'lava', cliff: 'village', ruehrberg: 'village', fhouse: 'inside', kcellar: 'cave', kshop: 'inside', kleinfeld: 'valley' };
+// Weihnachtsdorf: „Jingle Bells" (James Lord Pierpont, 1857 – gemeinfrei), C-Dur
+SONGS.xmas = {
+  bpm: 126, lead: 'pulse25', bass: 'bounce', arp: 'up', drums: 'k . h h s . h h | k . h h s . h h',
+  chords: 'C C C C F C G G C C C C F C G C',
+  melody: `E5 - E5 - E5 - - . | E5 - E5 - E5 - - . | E5 - G5 - C5 - D5 - | E5 - - - - - - . |
+           F5 - F5 - F5 - F5 - | F5 - E5 - E5 - E5 E5 | E5 - D5 - D5 - E5 - | D5 - - - G5 - - . |
+           E5 - E5 - E5 - - . | E5 - E5 - E5 - - . | E5 - G5 - C5 - D5 - | E5 - - - - - - . |
+           F5 - F5 - F5 - F5 - | F5 - E5 - E5 - E5 E5 | G5 - G5 - F5 - D5 - | C5 - - - - - - .`,
+};
+
+export const MAP_SONG = { village: 'village', school: 'inside', shop: 'inside', cave: 'cave', under: 'cave', lair: 'cave', haunted: 'haunted', valley: 'valley', mountain: 'mountain', dwarf: 'dwarf', maze1: 'valley', maze2: 'cave', maze3: 'lava', cliff: 'village', ruehrberg: 'village', fhouse: 'inside', kcellar: 'cave', kshop: 'inside', kleinfeld: 'valley',
+  xmas: 'xmas', xpath: 'xmas', xcave: 'xmas',
+  xh1: 'inside', xh2: 'inside', xh3: 'inside', xh4: 'inside', xh5: 'inside' };
 
 // --- Stück in Noten-Ereignisse übersetzen (Raster: Sechzehntel) ---------------------------
 
