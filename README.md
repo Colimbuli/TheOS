@@ -147,6 +147,11 @@ Abgeben darf man sie einzeln. Sind alle da, gibt es den **Schlüssel** für das 
 | Bergpfad | **Sechs Knöpfe**, drei links und drei rechts. Nur das richtige Paar öffnet die verschlossene Tür |
 | Oben | Erst die Knopftür, dahinter das Schlüsseltor – Fortsetzung folgt |
 
+Das Dorf und der Bergpfad liegen unter **Schnee**: weiße Wiesen, verharschte Wege, bereifte Bäume, und es
+schneit ununterbrochen. Wer durch den Schnee läuft, hinterlässt **Fußspuren** – die zehn jüngsten bleiben
+voll sichtbar, ältere verblassen in dreieinhalb Sekunden. Beim Verlassen der Karte sind sie weg.
+(Umgesetzt über `theme: 'winter'`, das dieselben Kacheln mit der Winterpalette in `src/world.js` malt.)
+
 Die Bäume schwingen in festem Takt, jeder etwas versetzt; zwischen ihnen gibt es sichere Stellen. Der
 verlorene Diamant bleibt **drei Sekunden lang blinkend an der Trefferstelle liegen** – wer schnell ist, holt
 ihn zurück. Wer keine Diamanten hat, verliert auch keine. Die richtigen Knöpfe sind der **erste rechts** und

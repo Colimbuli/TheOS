@@ -76,6 +76,7 @@ function newGame(starter = 'theo') {
     k9: { stage: 0, back: false, taken: [] },
     x10: { stage: 0, carried: 0, delivered: 0, taken: [], buttons: [false, false, false, false, false, false], painting: false, door: false, done: false },
     magnetT: 0, magnetCD: 0, bHoldT: 0, bUsed: false,
+    steps: [], stepDist: 0, flakes: [],
     fissures: [],
     stats: { hearts: 3, maxHearts: 3, level: 1, xp: 0 },
     step: 0, owned: {}, diamonds: 0, ammo: 0, hasCloak: false,
@@ -295,6 +296,8 @@ function switchLeader() {
 
 // Kartenwechsel (Türen, Treppen, Tor)
 function goTo(mapId, x, y, dir) {
+  game.steps = [];
+  game.stepDist = 0;
   endInvisibility(true);
   moveMama(mapId);
   game.mapId = mapId;
@@ -476,6 +479,8 @@ function update(dt) {
   updateSwings(dt);
   updateDrops(dt);
   updateMagnet(dt);
+  updateSteps(dt);
+  updateSnow(dt);
   updateBomberRespawn(dt);
   updateDwarf();
   updateFissures(dt);
@@ -741,6 +746,7 @@ function updateLeader(dt) {
     }
   }
   if (game.invisT <= 0 && !game.split) snapFollowers(); // unsichtbar schleicht Friedrich allein
+  spurAufzeichnen(L);
 }
 
 function frontPoint(e, dist) {
@@ -2915,6 +2921,7 @@ function renderWorld(cam) {
   gc.fillRect(0, 0, gw, gh);
   drawSky(gc, m, fc, gw);
   drawTiles(gc, m, fc.x, fc.y, game.time, gw, gh, tilted);
+  if (m.theme === 'winter') drawSteps(gc, fc);
   // Wand-Deko (Fackeln, Regale, Tafeln …) gehört zum Boden
   for (const o of m.objects) if (!o.hidden && o.sortY === 0) o.draw(gc, fc.x, fc.y, game.time);
   if (m.searchlight && !m.searchlight.off && game.state !== 'title') {
@@ -3027,6 +3034,7 @@ function renderWorld(cam) {
     g.fillStyle = grad;
     g.fillRect(0, 0, W, H);
   }
+  if (m.theme === 'winter') drawSnow();
 
   if (m.theme === 'haunted' && game.state !== 'title') {
     const L = leader();
@@ -3739,4 +3747,75 @@ function magnetKill(e) {
   }
   m.items.push({ id: `mag${game.dropN++}`, type: 'diamond', x: e.x + 2, y: e.y + 2, taken: false, drop: true });
   float('+1', e.x + 8, e.y - 8, '#88f0ff');
+}
+
+// --- Winter: Schneefall und Fußspuren --------------------------------------------
+
+const SPUR_ABSTAND = 9;      // alle neun Pixel ein Abdruck
+const SPUREN_FRISCH = 10;    // so viele bleiben voll sichtbar
+const SPUR_FADE = 3.5;       // danach in dieser Zeit verblassen
+
+// Zeichnet beim Laufen Abdrücke in den Schnee
+function spurAufzeichnen(L) {
+  if (map().theme !== 'winter' || !L.moving) { return; }
+  const letzte = game.steps[0];
+  const d = letzte ? Math.hypot(L.x - letzte.x, L.y - letzte.y) : SPUR_ABSTAND;
+  if (d < SPUR_ABSTAND) return;
+  game.steps.unshift({ x: L.x, y: L.y, dir: L.dir, seite: game.steps.length % 2, fade: 1 });
+  if (game.steps.length > 60) game.steps.length = 60;
+}
+
+// Die zehn jüngsten bleiben, ältere verblassen langsam
+function updateSteps(dt) {
+  if (!game.steps.length) return;
+  for (let i = 0; i < game.steps.length; i++) {
+    if (i < SPUREN_FRISCH) continue;
+    game.steps[i].fade -= dt / SPUR_FADE;
+  }
+  while (game.steps.length && game.steps[game.steps.length - 1].fade <= 0) game.steps.pop();
+}
+
+function drawSteps(c, fc) {
+  for (const p of game.steps) {
+    const a = Math.max(0, Math.min(1, p.fade)) * 0.9;
+    if (a <= 0.01) continue;
+    const x = Math.round(p.x - fc.x) + 8, y = Math.round(p.y - fc.y) + 13;
+    const [dx, dy] = DIRV[p.dir];
+    const qx = -dy, qy = dx;                                  // quer zur Laufrichtung
+    const o = p.seite ? 3 : -3;
+    const fx = Math.round(x + qx * o), fy = Math.round(y + qy * o);
+    const laengs = Math.abs(dy) > Math.abs(dx);
+    const bw = laengs ? 4 : 6, bh = laengs ? 6 : 4;           // quer zur Laufrichtung breiter
+    c.fillStyle = `rgba(255,255,255,${(a * 0.55).toFixed(2)})`;   // aufgeworfener Schneerand
+    c.fillRect(fx - bw / 2 - 1, fy - bh / 2 - 1, bw + 2, bh + 2);
+    c.fillStyle = `rgba(88,112,150,${a.toFixed(2)})`;             // Abdruck
+    c.fillRect(fx - bw / 2, fy - bh / 2, bw, bh);
+    c.fillStyle = `rgba(62,84,122,${(a * 0.8).toFixed(2)})`;      // Tiefe
+    c.fillRect(fx - bw / 2 + 1, fy - bh / 2 + 1, bw - 2, bh - 2);
+  }
+}
+
+// Schneeflocken fallen im Bildschirmraum – unabhängig von der Kippansicht
+function updateSnow(dt) {
+  if (map().theme !== 'winter') { if (game.flakes.length) game.flakes.length = 0; return; }
+  if (!game.flakes.length) {
+    for (let i = 0; i < 70; i++) {
+      game.flakes.push({ x: Math.random() * W, y: Math.random() * H, v: 14 + Math.random() * 26, s: Math.random() < 0.3 ? 2 : 1, p: Math.random() * 6.28 });
+    }
+  }
+  for (const f of game.flakes) {
+    f.y += f.v * dt;
+    f.p += dt * 1.6;
+    f.x += Math.sin(f.p) * 9 * dt;
+    if (f.y > H + 2) { f.y = -2; f.x = Math.random() * W; }
+    if (f.x < -2) f.x = W + 2;
+    if (f.x > W + 2) f.x = -2;
+  }
+}
+
+function drawSnow() {
+  for (const f of game.flakes) {
+    g.fillStyle = f.s > 1 ? 'rgba(255,255,255,0.85)' : 'rgba(230,240,255,0.6)';
+    g.fillRect(Math.round(f.x), Math.round(f.y), f.s, f.s);
+  }
 }

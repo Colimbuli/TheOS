@@ -1294,7 +1294,7 @@ export function createXH5() {
 }
 
 export function createXmas() {
-  const { map, b } = makeMap({ id: 'xmas', w: 30, h: 28, fill: T.GRASS, edge: T.TREE, theme: 'village' });
+  const { map, b } = makeMap({ id: 'xmas', w: 30, h: 28, fill: T.GRASS, edge: T.TREE, theme: 'winter' });
   b.rect(0, 0, 30, 2, T.TREE); b.rect(0, 26, 30, 2, T.TREE);
   b.rect(0, 0, 2, 28, T.TREE); b.rect(28, 0, 2, 28, T.TREE);
   const r = rng(24);
@@ -1410,7 +1410,7 @@ export function createXCave() {
 export const XPATH_SPAWN = { x: 11 * TILE, y: 24 * TILE, dir: 3 };
 
 export function createXPath() {
-  const { map, b } = makeMap({ id: 'xpath', w: 24, h: 26, fill: T.GRASS, edge: T.ROCK, theme: 'village' });
+  const { map, b } = makeMap({ id: 'xpath', w: 24, h: 26, fill: T.GRASS, edge: T.ROCK, theme: 'winter' });
   b.rect(0, 0, 24, 2, T.ROCK); b.rect(0, 25, 24, 1, T.TREE);
   b.rect(0, 0, 2, 26, T.ROCK); b.rect(22, 0, 2, 26, T.ROCK);
   const r = rng(77);

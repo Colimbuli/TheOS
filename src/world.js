@@ -105,6 +105,25 @@ export const COL = {
   glass: '#7ab8e8', glassD: '#3c6ca8',
 };
 
+// Winterfassung derselben Kacheln: Schnee statt Wiese, verharschte Wege, bereifte Bäume
+const WINTER_COL = {
+  grass: '#e6edf7', grassD: '#cfdaea', grassL: '#ffffff', grassM: '#dbe4f1', grassS: '#bcc9dc',
+  path: '#dde5f1', pathD: '#c6d2e2', pathL: '#f4f8ff', pathE: '#a4b2c6',
+  leafO: '#14301c', leafD: '#1e4628', leaf: '#2a6436', leafM: '#eaf2f6', leafL: '#ffffff',
+  bush: '#357246', bushD: '#22522c', bushL: '#e8f2f6', bushO: '#15301b',
+  water: '#8cc0ea', waterD: '#6a9ccc', waterL: '#d8eeff', waterM: '#9acaee', foam: '#ffffff', bank: '#c6d2e2',
+  rock: '#c4cad6', rockD: '#8c92a2', rockL: '#f0f4fa',
+};
+let WINTER = false;
+
+// Malt eine Kachel – im Winter mit vertauschten Farben
+function paintTile(g, t, v) {
+  if (!WINTER) { PAINT[t](g, v); return; }
+  const alt = {};
+  for (const k in WINTER_COL) if (k in COL) { alt[k] = COL[k]; COL[k] = WINTER_COL[k]; }
+  try { PAINT[t](g, v); } finally { Object.assign(COL, alt); }
+}
+
 export function rng(seed) {
   return function () {
     seed = (seed + 0x6d2b79f5) | 0;
@@ -179,13 +198,13 @@ function variant(world, tx, ty, t, frame) {
 }
 
 function tileImage(t, v) {
-  const key = t * 100000 + v;
+  const key = t * 100000 + v + (WINTER ? 40000000 : 0);
   let c = tileCache.get(key);
   if (c) return c;
   c = document.createElement('canvas');
   c.width = c.height = TILE;
   const g = c.getContext('2d');
-  PAINT[t](g, v);
+  paintTile(g, t, v);
   tileCache.set(key, c);
   return c;
 }
@@ -204,12 +223,14 @@ function baseTile(world, t) {
 
 // groundOnly: hohe Kacheln werden durch ihren Boden ersetzt (für die Kippansicht)
 export function drawTiles(g, world, camX, camY, time, viewW = 240, viewH = 160, groundOnly = false) {
+  WINTER = world.theme === 'winter';
   const frame = Math.floor(time * 2.5) % 4;
   const tx0 = Math.floor(camX / TILE), ty0 = Math.floor(camY / TILE);
   for (let ty = ty0; ty <= ty0 + Math.ceil(viewH / TILE); ty++) {
     for (let tx = tx0; tx <= tx0 + Math.ceil(viewW / TILE); tx++) {
       if (tx < 0 || ty < 0 || tx >= world.w || ty >= world.h) continue;
       let t = world.tiles[ty][tx];
+      if (WINTER && t === T.FLOWER) t = T.GRASS;          // unter dem Schnee blüht nichts
       if (groundOnly && TALL.has(t)) t = baseTile(world, t);
       g.drawImage(tileImage(t, variant(world, tx, ty, t, frame)), tx * TILE - camX, ty * TILE - camY);
     }
@@ -222,13 +243,15 @@ let NOBG = false;
 export function tileCutout(world, tx, ty, time) {
   const t = world.tiles[ty][tx];
   const v = variant(world, tx, ty, t, Math.floor(time * 2.5) % 4);
-  const key = t * 100000 + v;
+  const key = t * 100000 + v + (world.theme === 'winter' ? 40000000 : 0);
   let c = cutoutCache.get(key);
   if (c) return c;
   c = document.createElement('canvas');
   c.width = c.height = TILE;
   NOBG = true;
-  try { PAINT[t](c.getContext('2d'), v); } finally { NOBG = false; }
+  const w0 = WINTER;
+  WINTER = world.theme === 'winter';
+  try { paintTile(c.getContext('2d'), t, v); } finally { NOBG = false; WINTER = w0; }
   cutoutCache.set(key, c);
   return c;
 }
@@ -1328,10 +1351,12 @@ export function drawSwingTree(g, o, cx, cy) {
   const X = o.x * TILE - cx, Y = o.y * TILE - cy;
   px(g, 'rgba(0,0,0,0.25)', X + 2, Y + 28, 20, 4);
   px(g, '#5a3a1e', X + 9, Y + 16, 6, 14);                                  // Stamm
-  px(g, '#1e4a26', X + 4, Y + 1, 16, 18); px(g, '#1e4a26', X + 2, Y + 4, 20, 12);  // Krone, abgerundet
-  px(g, '#2a6a34', X + 5, Y + 2, 14, 15); px(g, '#2a6a34', X + 3, Y + 5, 18, 9);
-  px(g, '#3f8a44', X + 6, Y + 3, 8, 5); px(g, '#3f8a44', X + 4, Y + 6, 5, 4);
-  px(g, '#1e4a26', X + 14, Y + 12, 6, 4);
+  px(g, '#19401f', X + 4, Y + 1, 16, 18); px(g, '#19401f', X + 2, Y + 4, 20, 12);  // Krone, abgerundet
+  px(g, '#24592c', X + 5, Y + 2, 14, 15); px(g, '#24592c', X + 3, Y + 5, 18, 9);
+  px(g, '#2f7038', X + 6, Y + 5, 7, 5);
+  px(g, '#eef4f8', X + 5, Y + 1, 13, 3); px(g, '#eef4f8', X + 3, Y + 4, 5, 2);     // Schnee auf der Krone
+  px(g, '#ffffff', X + 7, Y + 1, 7, 2); px(g, '#dde8f0', X + 16, Y + 4, 5, 2);
+  px(g, '#19401f', X + 14, Y + 12, 6, 4);
   const s = o.swing || 0, ax = Math.round(s * 13);                         // Ast
   const c = o.strike > 0 ? '#e85030' : '#6a4424';
   px(g, c, X + 11, Y + 20, 2 + Math.abs(ax), 3);
