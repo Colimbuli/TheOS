@@ -75,7 +75,7 @@ function newGame(starter = 'theo') {
     climb: { done: false },
     k9: { stage: 0, back: false, taken: [] },
     x10: { stage: 0, carried: 0, delivered: 0, taken: [], buttons: [false, false, false, false, false, false], painting: false, door: false, done: false, heim: 'kleinfeld' },
-    magnetT: 0, magnetCD: 0, bHoldT: 0, bUsed: false,
+    magnetT: 0, magnetCD: 0, bHoldT: 0, bUsed: false, tornadoT: 0, tornadoCD: 0, boxCD: 0, tornadoHit: 0,
     steps: [], stepDist: 0, flakes: [],
     fissures: [],
     stats: { hearts: 3, maxHearts: 3, level: 1, xp: 0 },
@@ -327,6 +327,7 @@ function wallHit(nx, ny) {
 }
 
 function blocked(e, nx, ny) {
+  if (game.tornadoT > 0 && e === leader()) return false;   // der Tornado trägt über alles hinweg
   if (wallHit(nx, ny)) return true;
   for (const o of [leader(), ...map().npcs]) {
     if (o === e) continue;
@@ -480,6 +481,7 @@ function update(dt) {
   updateSwings(dt);
   updateDrops(dt);
   updateMagnet(dt);
+  updateTornado(dt);
   updateSteps(dt);
   updateSnow(dt);
   updateBomberRespawn(dt);
@@ -725,7 +727,7 @@ function updateLeader(dt) {
   if (game.actT > 0) { game.actT -= dt; L.moving = false; return; }
   if (input.splitPressed) { toggleSplit(); return; }
   if (input.swapPressed) { switchLeader(); return; }
-  if (magnetInput(dt)) return;
+  if (haltenInput(dt)) return;
   if (input.bPressed) { useAbility(); return; }
   if (input.aPressed) { interact(); return; }
 
@@ -2861,6 +2863,7 @@ function drawLeader(cam) {
   if (game.swingT > 0 && L.dir !== 1) drawShovel(L, sx, sy);
   if (game.shieldT > 0) drawShield(sx, sy);
   if (game.magnetT > 0) drawMagnet(sx, sy);
+  if (game.tornadoT > 0) drawTornado(sx, sy);
 }
 
 // Drei Ringe, die nach innen laufen – zeigt die Reichweite der Magnetkraft
@@ -3688,17 +3691,24 @@ const MAGNET_CD = 18;       // Abklingzeit
 const MAGNET_R = 112;       // Reichweite in Pixeln
 const BOSSE = ['trollboss', 'rockboss', 'dragon'];
 
-// Liefert true, wenn der Tastendruck vom Magneten verbraucht wurde
-function magnetInput(dt) {
+// Gehaltene Fähigkeitstaste: jede Figur hat dafür ihre eigene Spezialattacke.
+// Kurz drücken bleibt überall die normale Fähigkeit.
+const HALTEN = { friedrich: 'magnet', theo: 'tornado', lino: 'boxen' };
+
+// Liefert true, wenn der Tastendruck von einer Spezialattacke verbraucht wurde
+function haltenInput(dt) {
   const L = leader();
-  if (L.id !== 'friedrich' || !game.owned.magnet) { game.bHoldT = 0; game.bUsed = false; return false; }
+  const kraft = HALTEN[L.id];
+  if (!kraft || !game.owned[kraft]) { game.bHoldT = 0; game.bUsed = false; return false; }
   if (input.b) {
     game.bHoldT += dt;
     if (!game.bUsed && game.bHoldT >= MAGNET_HOLD) {
       game.bUsed = true;
-      startMagnet(L);
+      if (kraft === 'magnet') startMagnet(L);
+      else if (kraft === 'tornado') startTornado(L);
+      else startBoxen(L);
     }
-    return true;                                   // Tarnzauber erst beim Loslassen
+    return true;                                   // normale Fähigkeit erst beim Loslassen
   }
   const kurz = game.bHoldT > 0 && !game.bUsed;
   game.bHoldT = 0;
@@ -3832,4 +3842,135 @@ function drawSnow() {
     g.fillStyle = f.s > 1 ? 'rgba(255,255,255,0.85)' : 'rgba(230,240,255,0.6)';
     g.fillRect(Math.round(f.x), Math.round(f.y), f.s, f.s);
   }
+}
+
+// --- Theos Tornado-Attacke (100 Diamanten, nur im Laden von Kleinfeld) ------------
+// Nach Theos Steckbrief: zehn Sekunden auf dem Tornado reiten, dabei Gegnern Schaden
+// machen, über Bäume und Felsen fliegen und sie umreißen – über Klippen und Abgründe
+// fliegen, ohne sie kaputt zu machen.
+
+const TORNADO_TIME = 10;     // Sekunden in der Luft
+const TORNADO_CD = 25;       // Pause danach
+const TORNADO_TAKT = 0.35;   // so oft trifft der Wirbel
+const UMREISSBAR = [T.TREE, T.BUSH, T.ROCK];   // Felsbrocken bleiben – die sind Felix' Aufgabe
+
+function startTornado(L) {
+  if (game.tornadoCD > 0) {
+    sfx.bump();
+    float(`${Math.ceil(game.tornadoCD)}s`, L.x + 8, L.y - 10, '#ffb0b0');
+    return;
+  }
+  game.tornadoT = TORNADO_TIME;
+  game.tornadoCD = TORNADO_TIME + TORNADO_CD;
+  game.tornadoHit = 0;
+  sfx.swap();
+  float('Tornado!', L.x + 8, L.y - 18, '#c8e8ff');
+  fx.toast('Theo reitet auf dem Tornado! Zehn Sekunden über alles hinweg.', 2.5);
+}
+
+const bodenKachel = (m) => (m.theme === 'cave' || m.theme === 'lava' ? T.CFLOOR : m.theme === 'inside' ? T.WOOD : T.GRASS);
+
+function updateTornado(dt) {
+  game.tornadoCD = Math.max(0, game.tornadoCD - dt);
+  game.boxCD = Math.max(0, game.boxCD - dt);
+  if (game.tornadoT <= 0) return;
+  const vorher = game.tornadoT;
+  game.tornadoT = Math.max(0, game.tornadoT - dt);
+  const m = map(), L = leader();
+
+  // Bäume und Felsen unter dem Wirbel umreißen
+  const tx = Math.floor((L.x + 8) / TILE), ty = Math.floor((L.y + 12) / TILE);
+  if (tx > 0 && ty > 0 && tx < m.w - 1 && ty < m.h - 1 && UMREISSBAR.includes(m.tile(tx, ty))) {
+    editTile(m, tx, ty, bodenKachel(m));
+    burst(tx * TILE + 8, ty * TILE + 8, DIRT, 12);
+    sfx.bump();
+  }
+
+  // Gegner im Wirbel nehmen regelmäßig Schaden
+  game.tornadoHit -= dt;
+  if (game.tornadoHit <= 0) {
+    game.tornadoHit = TORNADO_TAKT;
+    for (const e of m.enemies || []) {
+      if (!e.alive) continue;
+      const dx = e.x + 8 - (L.x + 8), dy = e.y + 8 - (L.y + 10), d = Math.hypot(dx, dy);
+      if (d > 22) continue;
+      damageEnemy(e, 1, (dx / (d || 1)) * 14, (dy / (d || 1)) * 14, 'sword');
+    }
+  }
+
+  // Am Boden angekommen: nicht in einer Wand stehen bleiben
+  if (vorher > 0 && game.tornadoT === 0) {
+    sfx.invisOff();
+    if (wallHit(L.x, L.y)) freienPlatzSuchen(L);
+    regroup();
+  }
+}
+
+// Sucht die nächste freie Stelle rund um die Figur
+function freienPlatzSuchen(L) {
+  for (let r = 1; r <= 8; r++) {
+    for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+      const nx = L.x + dx * r * TILE, ny = L.y + dy * r * TILE;
+      if (!wallHit(nx, ny)) { L.x = nx; L.y = ny; return; }
+    }
+  }
+}
+
+function drawTornado(sx, sy) {
+  const t = game.time * 9;
+  g.save();
+  for (let i = 0; i < 7; i++) {
+    const h = i / 6;                                  // unten schmal, oben breit
+    const br = 3 + h * 15;
+    const y = sy + 16 - i * 5;
+    const o = Math.sin(t + i * 0.8) * (1 + h * 3);
+    g.fillStyle = i % 2 ? 'rgba(210,235,255,0.55)' : 'rgba(160,200,235,0.45)';
+    g.fillRect(Math.round(sx + 8 - br / 2 + o), Math.round(y), Math.round(br), 4);
+  }
+  g.fillStyle = 'rgba(255,255,255,0.5)';
+  for (let i = 0; i < 5; i++) {
+    const a = t * 1.4 + i * 1.3;
+    g.fillRect(Math.round(sx + 8 + Math.cos(a) * 14), Math.round(sy + 4 + Math.sin(a) * 5), 2, 2);
+  }
+  g.restore();
+}
+
+// Schiebt einen Gegner in kleinen Schritten weg – er rutscht so weit, wie Platz ist
+function schleudern(e, dx, dy, weite) {
+  const schritt = 4;
+  for (let i = 0; i < weite / schritt; i++) {
+    const nx = e.x + dx * schritt, ny = e.y + dy * schritt;
+    if (wallHit(nx, ny)) break;
+    e.x = nx; e.y = ny;
+  }
+}
+
+// --- Linos Box-Attacke (100 Diamanten) -------------------------------------------
+// Nach Linos Steckbrief: boxt die Gegner weg, 5 Schaden, jeder Schlag kostet 3 Diamanten.
+
+const BOX_SCHADEN = 5, BOX_KOSTEN = 3, BOX_CD = 0.9;
+
+function startBoxen(L) {
+  if (game.boxCD > 0) return;
+  if (game.diamonds < BOX_KOSTEN) {
+    sfx.bump();
+    fx.toast(`Die Box-Attacke kostet ${BOX_KOSTEN} Diamanten – so viele hast du nicht.`, 2.5);
+    return;
+  }
+  game.diamonds -= BOX_KOSTEN;
+  game.boxCD = BOX_CD;
+  game.actT = 0.2;
+  sfx.swing();
+  const f = frontPoint(L, 14);
+  const [dx, dy] = DIRV[L.dir];
+  let getroffen = 0;
+  for (const e of map().enemies || []) {
+    if (!e.alive) continue;
+    if (Math.hypot(e.x + 8 - f.x, e.y + 10 - f.y) > (BIG.has(e.type) ? 28 : 22)) continue;
+    damageEnemy(e, BOX_SCHADEN, 0, 0, 'sword');
+    if (e.alive) schleudern(e, dx, dy, 44);        // Stück für Stück, damit er an Wänden nicht hängen bleibt
+    getroffen++;
+  }
+  poof(f.x, f.y);
+  float(getroffen ? 'Bumm!' : 'Wusch!', L.x + 8, L.y - 12, getroffen ? '#ffd060' : '#c8d0e8');
 }

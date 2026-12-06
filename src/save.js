@@ -38,12 +38,12 @@ export const saveSlot = (game, n) => write(SLOT(n), snapshot(game));
 export const loadSlot = (n) => read(SLOT(n));
 
 // --- Speichercode -----------------------------------------------------------------
-// 32 Zeichen, z. B. "K7QX-M2PA-9ZRB-4HTD-AB2C-QQ3A-XY7B-M4KD" (ältere Codes mit 16, 20, 24 oder 28 Zeichen gelten weiter).
+// 36 Zeichen (ältere Codes mit 16, 20, 24, 28 oder 32 Zeichen gelten weiter).
 // Enthält Fortschritt, Fähigkeiten, Diamanten, Level.
 // Man startet am Anfang der jeweiligen Karte; Gegenstände in Höhle/Spukhaus liegen wieder da.
 
 const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // ohne 0/O und 1/I/L-Verwechslung
-const OWN = ['shield', 'strength', 'dig', 'invis', 'sling', 'shovel', 'shield2', 'sword', 'legs', 'magnet'];
+const OWN = ['shield', 'strength', 'dig', 'invis', 'sling', 'shovel', 'shield2', 'sword', 'legs', 'magnet', 'tornado', 'boxen'];
 const VALLEY = ['sword', 'key', 'lever', 'door', 'troll', 'done'];
 const CAVE = ['dug', 'boulder', 'key', 'door', 'statue', 'troll', 'lever', 'secret', 'done'];
 const HAUNT = ['gate', 'front', 'count', 'chest', 'lib', 'candles', 'king', 'door6', 'done'];
@@ -84,7 +84,7 @@ function fields(v = 3) {
     ]),
     [3, (s) => s.step],
     [1, (s) => (s.hasCloak ? 1 : 0)],
-    [v === 1 ? 7 : v === 2 ? 8 : v === 3 || v === 4 ? 9 : 10, (s) => flags(OWN, s.owned)],
+    [v === 1 ? 7 : v === 2 ? 8 : v === 3 || v === 4 ? 9 : v === 5 ? 10 : 12, (s) => flags(OWN, s.owned)],
     [2, (s) => Math.min(3, (s.owned && s.owned.heart) || 0)],
     [10, (s) => Math.min(1023, s.diamonds)],
     [8, (s) => Math.min(255, s.ammo)],
@@ -98,8 +98,8 @@ function fields(v = 3) {
   ];
 }
 
-const LEN = { 1: 16, 2: 20, 3: 24, 4: 28, 5: 32 };
-const BYTES = { 1: 10, 2: 12, 3: 14, 4: 15, 5: 18 };
+const LEN = { 1: 16, 2: 20, 3: 24, 4: 28, 5: 32, 6: 36 };
+const BYTES = { 1: 10, 2: 12, 3: 14, 4: 15, 5: 18, 6: 20 };
 
 // FNV-1a über alle Bytes – erkennt Tippfehler zuverlässig
 function checksum(n, v = 3) { return checksumN(n, BYTES[v]); }
@@ -112,17 +112,17 @@ function checksumN(n, bytes) {
 
 export function encodeCode(snap) {
   let n = 0n;
-  for (const [bits, get] of fields(5)) n = (n << BigInt(bits)) | BigInt(get(snap) & ((1 << bits) - 1));
-  n = (n << 8n) | BigInt(checksum(n, 5));
+  for (const [bits, get] of fields(6)) n = (n << BigInt(bits)) | BigInt(get(snap) & ((1 << bits) - 1));
+  n = (n << 8n) | BigInt(checksum(n, 6));
   let s = '';
-  for (let i = 0; i < LEN[5]; i++) { s = ABC[Number(n & 31n)] + s; n >>= 5n; }
+  for (let i = 0; i < LEN[6]; i++) { s = ABC[Number(n & 31n)] + s; n >>= 5n; }
   return s.match(/.{4}/g).join('-');
 }
 
 // Liefert die Rohwerte oder null, wenn der Code ungültig ist
 export function decodeCode(code) {
   const clean = String(code).toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/0/g, 'O').replace(/1/g, 'I');
-  const v = { 16: 1, 20: 2, 24: 3, 28: 4, 32: 5 }[clean.length] || 0;
+  const v = { 16: 1, 20: 2, 24: 3, 28: 4, 32: 5, 36: 6 }[clean.length] || 0;
   if (!v) return null;
   let n = 0n;
   for (const ch of clean) {

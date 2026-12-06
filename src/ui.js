@@ -174,11 +174,13 @@ const ROWS = 7, ROW_H = 13, LIST_Y = 22;
 export class ShopUI {
   constructor(game, fx) {
     this.game = game; this.fx = fx;
+    // Manche Waren gibt es nur in einem bestimmten Laden
+    this.liste = CATALOG.filter((i) => !i.nur || i.nur === game.mapId);
     this.sel = 0; this.top = 0; this.msg = null; this.nav = navigator(); this.closed = false;
   }
 
   update(input, dt, tap) {
-    const n = CATALOG.length + 1;
+    const n = this.liste.length + 1;
     const d = this.nav(input, dt);
     if (d) { this.sel = (this.sel + d + n) % n; this.fx.sfx.blip(); this.msg = null; }
     for (let i = 0; i < ROWS; i++) {
@@ -188,9 +190,9 @@ export class ShopUI {
     }
     if (this.sel < this.top) this.top = this.sel;
     if (this.sel >= this.top + ROWS) this.top = this.sel - ROWS + 1;
-    if (input.bPressed || (input.aPressed && this.sel === CATALOG.length)) { this.closed = true; return; }
+    if (input.bPressed || (input.aPressed && this.sel === this.liste.length)) { this.closed = true; return; }
     if (input.aPressed) {
-      const r = buy(this.game, CATALOG[this.sel]);
+      const r = buy(this.game, this.liste[this.sel]);
       this.msg = r;
       if (r.ok) this.fx.sfx.levelUp(); else this.fx.sfx.bump();
     }
@@ -200,8 +202,8 @@ export class ShopUI {
     const game = this.game;
     panel(g);
     diamondsHeader(g, text, game);
-    text('Brunos Wunderladen', 9, 7, { size: 6, color: '#f8d848' });
-    const rows = [...CATALOG, { name: 'Tschüss!', exit: true }];
+    text(game.mapId === 'kshop' ? 'Laden von Kleinfeld' : 'Brunos Wunderladen', 9, 7, { size: 6, color: '#f8d848' });
+    const rows = [...this.liste, { name: 'Tschüss!', exit: true }];
     for (let i = 0; i < ROWS; i++) {
       const idx = this.top + i, it = rows[idx];
       if (!it) break;

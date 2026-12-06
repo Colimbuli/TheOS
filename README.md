@@ -22,11 +22,11 @@ für richtig gelöste Aufgaben in Deutsch, Englisch, Geographie und Mathe (Klass
 
 | Figur | Grundfähigkeit | Extra |
 |---|---|---|
-| Theo | Schutzschild – wehrt Kastanien ab, wirft Feuer zurück | Großer Schild (hält länger) |
+| Theo | Schutzschild – wehrt Kastanien ab, wirft Feuer zurück | Großer Schild (hält länger); Tornado-Attacke (100 Diamanten, nur in Kleinfeld) |
 | Felix | Superstärke – Felsen schieben, Büsche ausreißen | Kastanien-Schleuder |
 | Ferdinand | Graben – Tunnel, Erdwände, Schätze | Schaufelschlag |
 | Friedrich | Tarnzauber – unsichtbar an Wachen vorbei | Magnetkraft (100 Diamanten): B halten zieht alle Diamanten und Gegner heran |
-| Lino (blond, rote Cap, schwarze Weste) | Spaghetti-Beine – 7 Sekunden lang gehen Angriffe unter ihm durch | später: Spaghetti-Arme (durch Spalten greifen) |
+| Lino (blond, rote Cap, schwarze Weste) | Spaghetti-Beine – 7 Sekunden lang gehen Angriffe unter ihm durch | Box-Attacke (100 Diamanten); später: Spaghetti-Arme (durch Spalten greifen) |
 | Jelly (Katze, ab Kapitel 5) | Sprinten und über Schluchten springen | – (braucht keinen Laden) |
 
 ## Kapitel
@@ -166,6 +166,18 @@ Angezogene Gegner werden eingesammelt und lassen je **einen Diamanten** fallen �
 gegen die sonst nur das Schwert hilft. Bosse bleiben verschont. Danach ist die Kraft 18 Sekunden lang müde.
 Ein kurzer Druck bleibt der normale Tarnzauber.
 
+**Theos Tornado-Attacke** (nur im Laden von Kleinfeld, 100 Diamanten, braucht den Schutzschild): Hält Theo
+die Fähigkeitstaste gedrückt, reitet er **zehn Sekunden** auf einem Wirbelsturm. Dabei fliegt er über
+Mauern, Wasser und Schluchten hinweg und reißt alle **Bäume, Büsche und Felsen** um, über die er zieht
+(Felix' Puzzle-Felsbrocken bleiben stehen). Bei der Landung setzt das Spiel ihn auf den nächsten freien
+Platz, damit er nicht in einer Wand steckt. Danach ist die Kraft 25 Sekunden lang müde; ein kurzer
+Druck bleibt der normale Schild.
+
+**Linos Box-Attacke** (im Laden, 100 Diamanten, braucht die Spaghetti-Beine): Ein Schlag mit gehaltener
+Fähigkeitstaste macht **5 Schaden** und **schleudert den Gegner weg** – so weit, wie die Wand es zulässt.
+Jeder Schlag kostet **3 Diamanten**; wer nicht genug hat, boxt nicht. Ein kurzer Druck bleibt die normale
+Spaghetti-Fähigkeit.
+
 **Rührberg (in Arbeit):** Nach dem Sieg über den Drachen ist das Geröll am Ostrand von Lindental weg. Der Pfad führt
 zu einer Felswand, Mama kommt mit und sichert am Seil. Das vorderste Kind klettert (Vorderansicht):
 oben steht eine Frage, drei Griffe sind die Antworten – 6 Sekunden Zeit. Falsch oder zu langsam heißt eine
@@ -173,7 +185,7 @@ Stufe zurück, nach 10 Stufen ist man oben. Danach hängt dort ein Seil. Das Nac
 
 Der Spielstand wird automatisch im Browser gespeichert („Weiterspielen“ im Titelbild).
 Im Spiel öffnet **Esc / P** (Gamepad: Start, Touch: ☰) das Menü: 3 Speicherplätze und ein **Speichercode**
-zum Abschreiben (32 Zeichen, auch als Link: `?code=XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX`). Über **Kapitel wählen** im Titelbild
+zum Abschreiben (36 Zeichen, auch als Link: `?code=XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX`). Über **Kapitel wählen** im Titelbild
 startet man jedes Kapitel direkt – mit allen Fähigkeiten, die man bis dahin hätte. Ältere Speichercodes
 bleiben gültig (Startfigur ist dann Theo).
 
@@ -204,7 +216,7 @@ Bass, Begleitung und Schlagzeug entstehen automatisch.
 | Laufen | Pfeiltasten / WASD | Steuerkreuz / Stick | Steuerkreuz |
 | Reden, Benutzen | Leertaste / Enter / E | A (unten) | A |
 | Fähigkeit | J / K / X | B / X | B |
-| Friedrichs Magnetkraft | J / K / X **halten** | B halten | B halten |
+| Gekaufte Extra-Attacke (Friedrich, Theo, Lino) | J / K / X **halten** | B halten | B halten |
 | Anführer wechseln | Q / Tab | Y / L / R | Pfeil-Knopf |
 | Menü (Speichern/Laden) | Esc / P | Start | ☰ |
 | 3D-Ansicht umschalten | T | – | im Menü |

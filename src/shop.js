@@ -10,6 +10,10 @@ export const CATALOG = [
   { id: 'sling', name: 'Kastanien-Schleuder', price: 12, desc: 'Felix schießt Kastanien auf Gegner (B, wenn nichts im Weg ist).' },
   { id: 'shovel', name: 'Schaufelschlag', price: 12, desc: 'Ferdinand haut Gegner mit der Schaufel weg (B).' },
   { id: 'shield2', name: 'Großer Schild', price: 15, needs: 'shield', desc: 'Theos Schild hält doppelt so lange.' },
+  { id: 'tornado', name: 'Theos Tornado-Attacke', price: 100, needs: 'shield', nur: 'kshop',
+    desc: 'B halten: Theo reitet 10 Sekunden auf einem Tornado, fliegt über alles hinweg und reißt Bäume und Felsen um. Nur hier in Kleinfeld zu haben.' },
+  { id: 'boxen', name: 'Linos Box-Attacke', price: 100, needs: 'legs',
+    desc: 'B halten: Lino boxt die Gegner weg – 5 Schaden und ein kräftiger Schubs. Jeder Schlag kostet 3 Diamanten.' },
   { id: 'magnet', name: 'Friedrichs Magnetkraft', price: 100, needs: 'invis', desc: 'B gedrückt halten: zieht alle Diamanten und Gegner in der Nähe an. Angezogene Gegner lassen einen Diamanten fallen.' },
   { id: 'heart', name: 'Herzcontainer', price: 20, max: 3, desc: '+1 Herz für die ganze Gruppe (höchstens 3 Stück).' },
   { id: 'nuts', name: '10 Kastanien', price: 2, repeat: true, desc: 'Munition für Felix\' Schleuder.' },
@@ -30,7 +34,10 @@ export function itemState(game, item) {
 export function buy(game, item) {
   const st = itemState(game, item);
   if (st.owned) return { ok: false, msg: 'Das habt ihr schon!' };
-  if (item.needs && !game.owned[item.needs]) return { ok: false, msg: item.needs === 'invis' ? 'Dafür braucht Friedrich zuerst den Tarnzauber.' : 'Dafür braucht Theo zuerst den Schutzschild.' };
+  if (item.needs && !game.owned[item.needs]) {
+    const vor = { invis: 'Dafür braucht Friedrich zuerst den Tarnzauber.', legs: 'Dafür braucht Lino zuerst die Spaghetti-Beine.' };
+    return { ok: false, msg: vor[item.needs] || 'Dafür braucht Theo zuerst den Schutzschild.' };
+  }
   if (game.diamonds < item.price) return { ok: false, msg: `Zu wenig Diamanten! Lerne in der Schule, dann bekommst du mehr.` };
   game.diamonds -= item.price;
   const s = game.stats;
