@@ -133,8 +133,10 @@ Hinterzimmer, wer 3 Fragen in Folge richtig beantwortet; beim anderen Verkäufer
 Draußen wartet Papa und erzählt vom Monster. Ferdinand gräbt durch die Erdmauer zum Hebel, der öffnet die
 Mauer zum Schlüsselraum, der Schlüssel öffnet die Tür zum Ausgang. Dahinter: Fortsetzung folgt (Endboss).
 
-**10 – Das Weihnachtsdorf** (nach Theos Karte und Beschreibung): Die Treppe hinter dem Ausgang von Kleinfeld
-führt in ein verschneites Dorf. In der Höhle rechts schläft der Weihnachtsmann. Weckt man ihn, erzählt er,
+**10 – Das Weihnachtsdorf** (nach Theos Karte und Beschreibung): Zwei Wege führen hin – der Pfad am
+linken Waldrand von Lindental nach Nordwesten (von Anfang an begehbar) oder die Treppe hinter dem Ausgang
+von Kleinfeld. Das Tor unten links im Dorf führt jeweils dorthin zurück, woher man gekommen ist.
+Hinter beiden liegt ein verschneites Dorf. In der Höhle rechts schläft der Weihnachtsmann. Weckt man ihn, erzählt er,
 dass der Sturm seinen Sack umgeworfen hat: **24 Geschenke** liegen im Dorf und am Waldweg verstreut.
 Abgeben darf man sie einzeln. Sind alle da, gibt es den **Schlüssel** für das große Tor ganz oben.
 

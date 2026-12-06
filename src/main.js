@@ -74,7 +74,7 @@ function newGame(starter = 'theo') {
     drg: { won: false, started: false, cooled: 0 },
     climb: { done: false },
     k9: { stage: 0, back: false, taken: [] },
-    x10: { stage: 0, carried: 0, delivered: 0, taken: [], buttons: [false, false, false, false, false, false], painting: false, door: false, done: false },
+    x10: { stage: 0, carried: 0, delivered: 0, taken: [], buttons: [false, false, false, false, false, false], painting: false, door: false, done: false, heim: 'kleinfeld' },
     magnetT: 0, magnetCD: 0, bHoldT: 0, bUsed: false,
     steps: [], stepDist: 0, flakes: [],
     fissures: [],
@@ -296,6 +296,7 @@ function switchLeader() {
 
 // Kartenwechsel (Türen, Treppen, Tor)
 function goTo(mapId, x, y, dir) {
+  if (mapId === 'xmas' && !X10_MAPS.includes(game.mapId)) setXmasHeim(game.mapId === 'village' ? 'village' : 'kleinfeld');
   game.steps = [];
   game.stepDist = 0;
   endInvisibility(true);
@@ -3483,8 +3484,18 @@ boot();
 
 const X10_MAPS = ['xmas', 'xcave', 'xpath', 'xh1', 'xh2', 'xh3', 'xh4', 'xh5'];
 
+// Das Tor unten links führt dorthin zurück, woher man gekommen ist
+function setXmasHeim(ziel) {
+  game.x10.heim = ziel;
+  const nach = ziel === 'village'
+    ? { to: 'village', tx: 2 * TILE, ty: 2 * TILE, dir: 0 }
+    : { to: 'kleinfeld', tx: 16 * TILE, ty: 21 * TILE, dir: 1 };
+  for (const w of game.maps.xmas.warps) if (w.heim) Object.assign(w, nach);
+}
+
 function applyX10() {
   const x = game.x10, xp = game.maps.xpath;
+  setXmasHeim(x.heim === 'village' ? 'village' : 'kleinfeld');
   for (const id of X10_MAPS) for (const it of game.maps[id].items) if ((x.taken || []).includes(it.id)) it.taken = true;
   xp.buttons.forEach((bt, i) => { bt.pressed = !!(x.buttons && x.buttons[i]); xp.buttonObjs[i].pressed = bt.pressed; });
   if (x.door) xp.setTile(...xp.doorTile, T.CFLOOR);

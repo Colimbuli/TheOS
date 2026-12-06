@@ -56,6 +56,13 @@ export function createVillage() {
   for (const [x, y] of [[2, 2], [29, 2], [2, 10], [29, 14], [29, 21], [11, 21]]) b.set(x, y, T.TREE);
   for (const [x, y] of [[28, 5], [28, 6], [19, 4], [20, 4], [8, 10], [27, 13], [2, 15], [25, 17], [11, 17]]) b.set(x, y, T.BUSH);
 
+  // Weg nach Nordwesten – Zugang zum Weihnachtsdorf
+  b.rect(2, 1, 1, 13, T.PATH);                 // Lücke im Waldrand – T.GATE wäre eine feste Wand
+  b.set(1, 1, T.PATH);
+  map.warps.push({ x: 2, y: 1, to: 'xmas', tx: XMAS_SPAWN.x, ty: XMAS_SPAWN.y, dir: 3, nach: 'xmas' });
+  b.say(2, 2, ['Ein schmaler Weg führt nach Nordwesten. Von weit her riecht es nach Tannen und Plätzchen ...']);
+  addObj(b, { type: 'sign', x: 3, y: 2 }, drawSign, 3 * TILE); b.solid(3, 2);
+
   // Felsbrocken vor Ferdinands Tür
   b.set(23, 8, T.ROCK); b.set(25, 8, T.ROCK);
   b.under(24, 9, T.PATH);
@@ -1311,8 +1318,8 @@ export function createXmas() {
 
   // Eingangstor unten links
   b.set(5, 26, T.GATE); b.set(6, 26, T.GATE);
-  map.warps.push({ x: 5, y: 26, to: 'kleinfeld', tx: 16 * TILE, ty: 21 * TILE, dir: 1 });
-  map.warps.push({ x: 6, y: 26, to: 'kleinfeld', tx: 16 * TILE, ty: 21 * TILE, dir: 1 });
+  map.warps.push({ x: 5, y: 26, to: 'kleinfeld', tx: 16 * TILE, ty: 21 * TILE, dir: 1, heim: true });
+  map.warps.push({ x: 6, y: 26, to: 'kleinfeld', tx: 16 * TILE, ty: 21 * TILE, dir: 1, heim: true });
 
   // Nordausgang zum Waldweg und Bergpfad
   b.set(13, 2, T.PATH); b.set(14, 2, T.PATH);
