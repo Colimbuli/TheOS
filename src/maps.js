@@ -6,7 +6,7 @@ import {
   drawBlackboard, drawDesk, drawShelf, drawCounter, drawBarrel, drawPlant, drawWindow,
   drawPumpkin, drawGrave, drawCandle, drawWallBat, drawWallSpider, drawCauldron, drawDeadTree,
   drawChest, drawSearchlight, drawSpitter, drawBrazier, drawCage, drawWheel, drawArrowSlot, drawRuneGate, drawParking, drawWallBlock, drawShopSign,
-  drawXmasTree, drawSwingTree, drawButton, drawPainting, drawReindeer, drawBed,
+  drawXmasTree, drawSwingTree, drawBell, drawPainting, drawReindeer, drawBed,
 } from './world.js';
 
 function addObj(b, o, draw, sortY) {
@@ -1268,9 +1268,10 @@ export function createXH3() {
   addObj(b, { type: 'plant', x: 12, y: 6 }, drawPlant); b.solid(12, 6);
   addObj(b, { type: 'desk', x: 9, y: 6, w: 2 }, drawDesk); b.solid(9, 6, 2, 1);
   addObj(b, { type: 'window', x: 11, y: 0 }, drawWindow, 0);
-  map.painting = addObj(b, { type: 'painting', x: 5, y: 1, w: 3 }, drawPainting, 0);
-  b.solid(5, 1, 3, 1);
-  map.isPainting = (tx, ty) => ty === 1 && tx >= 5 && tx <= 7;
+  // eine Reihe tiefer als die Wand, sonst verdeckt die Anzeige oben das Notenbild
+  map.painting = addObj(b, { type: 'painting', x: 4, y: 2, w: 6 }, drawPainting, 0);
+  b.solid(4, 2, 6, 1);
+  map.isPainting = (tx, ty) => ty === 2 && tx >= 4 && tx <= 9;
   b.rect(5, 5, 4, 2, T.RUG);
   map.hints = [[1, 2, 13, 8, 'Haus 3, das mit der Topf-Pflanze. An der Wand hängt ein Bild ...']];
   return map;
@@ -1316,8 +1317,9 @@ export function createXmas() {
   b.rect(19, 20, 2, 6, T.PATH);
   b.rect(15, 20, 6, 2, T.PATH);
 
-  // Eingangstor unten links
+  // Eingangstor unten links – b.open, sonst waere T.GATE eine feste Wand
   b.set(5, 26, T.GATE); b.set(6, 26, T.GATE);
+  b.open(5, 26); b.open(6, 26);
   map.warps.push({ x: 5, y: 26, to: 'kleinfeld', tx: 16 * TILE, ty: 21 * TILE, dir: 1, heim: true });
   map.warps.push({ x: 6, y: 26, to: 'kleinfeld', tx: 16 * TILE, ty: 21 * TILE, dir: 1, heim: true });
 
@@ -1340,6 +1342,9 @@ export function createXmas() {
   b.solid(3, 19, 6, 5); b.free(6, 23);
   map.warps.push({ x: 6, y: 23, to: 'xh3', tx: 7 * TILE, ty: 8 * TILE - 4, dir: 1 });
   b.rect(6, 24, 1, 2, T.PATH); b.rect(6, 18, 1, 1, T.PATH);
+  // Weg vom Tor um Haus 3 herum zur Dorfstraße – der gerade Weg nach Norden
+  // liegt unter dem Haus und ist dort zu
+  b.rect(7, 24, 4, 1, T.PATH); b.rect(10, 18, 1, 7, T.PATH);
 
   addObj(b, { type: 'house', x: 17, y: 12, w: 5, h: 4, roof: ROOFS.brown, door: { x: 19, y: 15 } }, drawHouse);
   b.solid(17, 12, 5, 4); b.free(19, 15);
@@ -1357,7 +1362,7 @@ export function createXmas() {
 
   // Höhleneingang rechts
   b.rect(25, 8, 3, 6, T.CWALL);
-  b.set(26, 10, T.CFLOOR); b.set(26, 11, T.CFLOOR);
+  b.rect(25, 10, 2, 2, T.CFLOOR);   // Eingangsmaul: ohne (25,10)/(25,11) liegt der Weg vor einer Felswand
   map.warps.push({ x: 26, y: 10, to: 'xcave', tx: 3 * TILE, ty: 3 * TILE, dir: 2 });
   addObj(b, { type: 'sign', x: 24, y: 12, text: 'Höhle' }, drawSign, 13 * TILE); b.solid(24, 12);
 
@@ -1438,27 +1443,30 @@ export function createXPath() {
 
   // Die drei schwingenden Bäume am Waldweg – Takte versetzt
   map.swings = [
-    { x: 11, y: 20, period: 2.4, phase: 0, swing: 0, strike: 0, zone: [10, 19, 3, 3] },
-    { x: 15, y: 15, period: 2.8, phase: 0.9, swing: 0, strike: 0, zone: [13, 14, 4, 3] },
-    { x: 17, y: 10, period: 2.2, phase: 1.8, swing: 0, strike: 0, zone: [15, 9, 4, 3] },
+    { x: 11, y: 20, period: 2.4, phase: 0, swing: 0, strike: 0 },
+    { x: 15, y: 15, period: 2.8, phase: 0.9, swing: 0, strike: 0 },
+    { x: 17, y: 10, period: 2.2, phase: 1.8, swing: 0, strike: 0 },
   ];
   map.swingObjs = map.swings.map((sw) => addObj(b, { type: 'swingtree', x: sw.x, y: sw.y, swing: 0, strike: 0 }, drawSwingTree));
   for (const sw of map.swings) b.solid(sw.x, sw.y);
 
-  // Erdmauer und die sechs Knöpfe auf dem Bergpfad (oben)
-  // Reihenfolge wie auf dem Bild in Haus 3: rechts 1-3, links 1-3
-  map.buttons = [
-    { x: 19, y: 5, side: 'r', pressed: false },   // 0 – erster rechts  (richtig)
-    { x: 14, y: 5, side: 'r', pressed: false },   // 1
-    { x: 9, y: 5, side: 'r', pressed: false },    // 2
-    { x: 20, y: 3, side: 'l', pressed: false },   // 3
-    { x: 15, y: 3, side: 'l', pressed: false },   // 4 – mittlerer links (richtig)
-    { x: 10, y: 3, side: 'l', pressed: false },   // 5
+  // Glockenspiel auf dem Bergpfad: sechs Glocken in einer Reihe.
+  // Die Tonhöhen sind so gewählt, dass die Melodie wirklich nach Jingle Bells klingt:
+  // G3 – C4 – D4 – E4 – F4 – A4. Gebraucht werden G, C, D und E; F und A sind Lockvögel.
+  map.bells = [
+    { x: 8, y: 3, note: 'G', hz: 196.00, ring: 0 },
+    { x: 10, y: 3, note: 'C', hz: 261.63, ring: 0 },
+    { x: 12, y: 3, note: 'D', hz: 293.66, ring: 0 },
+    { x: 14, y: 3, note: 'E', hz: 329.63, ring: 0 },
+    { x: 16, y: 3, note: 'F', hz: 349.23, ring: 0 },
+    { x: 18, y: 3, note: 'A', hz: 440.00, ring: 0 },
   ];
-  map.correct = [0, 4];
-  map.buttonObjs = map.buttons.map((bt) => addObj(b, { type: 'button', x: bt.x, y: bt.y, pressed: false }, drawButton, 0));
+  // Der Anfang von Jingle Bells als Glockennummern:
+  // E E E | E E E | E G C D E
+  map.melodie = [3, 3, 3, 3, 3, 3, 3, 0, 1, 2, 3];
+  map.bellObjs = map.bells.map((bl) => addObj(b, { type: 'bell', x: bl.x, y: bl.y, note: bl.note, ring: 0, lit: false }, drawBell, 0));
 
-  // Verschlossene Tür (Knöpfe) und dahinter das Schlüsseltor
+  // Verschlossene Tür (Glockenspiel) und dahinter das Schlüsseltor
   b.rect(2, 2, 3, 1, T.CWALL);
   b.set(4, 2, T.BARS);
   map.doorTile = [4, 2];
@@ -1468,8 +1476,8 @@ export function createXPath() {
 
   map.hints = [
     [10, 18, 13, 24, 'Der Waldweg. Vorsicht – die Bäume hier schlagen zu, wenn man zu nah kommt!'],
-    [4, 3, 21, 9, 'Der Bergpfad. Überall Knöpfe ... welche sind die richtigen?'],
-    [2, 1, 6, 2, 'Eine verschlossene Tür. Die Knöpfe müssen stimmen.'],
+    [4, 3, 21, 9, 'Der Bergpfad. Sechs Glocken hängen über dem Weg – ein Glockenspiel!'],
+    [2, 1, 6, 2, 'Eine verschlossene Tür. Erst muss die richtige Melodie erklingen.'],
   ];
   map.checkpoints = [[9, 14, 20, 24, XPATH_SPAWN.x, XPATH_SPAWN.y, 3]];
   return map;

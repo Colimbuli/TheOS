@@ -120,7 +120,7 @@ function xmasHint(game) {
     const n = x.delivered + x.carried;
     return `Quest: Geschenke sammeln – ${n} von 24` + (x.carried ? ` (${x.carried} dabei)` : '');
   }
-  if (!x.door) return 'Quest: Die zwei richtigen Knöpfe am Bergpfad';
+  if (!x.door) return 'Quest: Spiele Jingle Bells auf dem Glockenspiel';
   return 'Ziel: Das große Tor ganz oben';
 }
 

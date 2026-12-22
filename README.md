@@ -144,21 +144,32 @@ Abgeben darf man sie einzeln. Sind alle da, gibt es den **Schlüssel** für das 
 |---|---|
 | Dorf | Fünf Häuser (1 bis 5) um den Weihnachtsbaum, drei Elfen geben Hinweise |
 | Höhle | Bank, Rentiergehege, das Bett des Weihnachtsmanns |
-| Haus 3 | An der Wand hängt ein **Bild vom Bergpfad** – darauf sind zwei der sechs Knöpfe rot gemalt |
-| Waldweg | **Drei schwingende Bäume**. Wer zu nah kommt, wird weggeschlagen und verliert einen Diamanten |
-| Bergpfad | **Sechs Knöpfe**, drei links und drei rechts. Nur das richtige Paar öffnet die verschlossene Tür |
-| Oben | Erst die Knopftür, dahinter das Schlüsseltor – Fortsetzung folgt |
+| Haus 3 | An der Wand hängt ein **Notenbild** – darauf steht die Melodie fürs Glockenspiel |
+| Waldweg | **Drei schwingende Bäume**. Wen der Ast trifft, den schlägt er weg – und ein Diamant geht verloren |
+| Bergpfad | **Ein Glockenspiel aus sechs Glocken** (G C D E F A). Die richtige Melodie öffnet die verschlossene Tür |
+| Oben | Erst die Glockentür, dahinter das Schlüsseltor – Fortsetzung folgt |
 
 Das Dorf und der Bergpfad liegen unter **Schnee**: weiße Wiesen, verharschte Wege, bereifte Bäume, und es
 schneit ununterbrochen. Wer durch den Schnee läuft, hinterlässt **Fußspuren** – die zehn jüngsten bleiben
 voll sichtbar, ältere verblassen in dreieinhalb Sekunden. Beim Verlassen der Karte sind sie weg.
 (Umgesetzt über `theme: 'winter'`, das dieselben Kacheln mit der Winterpalette in `src/world.js` malt.)
 
-Die Bäume schwingen in festem Takt, jeder etwas versetzt; zwischen ihnen gibt es sichere Stellen. Der
+Die Bäume schwingen in festem Takt, jeder etwas versetzt; zwischen ihnen gibt es sichere Stellen. Getroffen
+wird nur, wer dem **Ast** wirklich in die Quere kommt – er wischt unter der Krone waagerecht durch. Der
 verlorene Diamant bleibt **drei Sekunden lang blinkend an der Trefferstelle liegen** – wer schnell ist, holt
-ihn zurück. Wer keine Diamanten hat, verliert auch keine. Die richtigen Knöpfe sind der **erste rechts** und
-der **mittlere links**; ist ein dritter gedrückt, fällt die Tür wieder zu. Knöpfe lassen sich erneut
-ausschalten, Raten kostet also nichts außer Zeit.
+ihn zurück. Wer keine Diamanten hat, verliert auch keine.
+
+**Das Glockenspiel am Bergpfad:** Sechs Glocken hängen über dem Weg, von links nach rechts **G C D E F A**.
+Gespielt werden muss der Anfang von Jingle Bells:
+
+```
+E E E · E E E · E G C D E
+```
+
+Das Notenbild dazu hängt in Haus 3. Jede Glocke klingt in ihrer eigenen Tonhöhe, richtig getroffene Glocken
+leuchten golden. Ein **falscher Ton setzt die Melodie zurück**, mehr passiert nicht – man kann also beliebig
+oft von vorne anfangen. Stimmt die ganze Melodie, geht die Tür auf und bleibt offen; die Glocken lassen sich
+danach weiter zum Klingen bringen.
 
 **Friedrichs Magnetkraft** (im Laden, 100 Diamanten, braucht den Tarnzauber): Hält man mit Friedrich die
 Fähigkeitstaste gedrückt, zieht er gut eine Sekunde lang **alle Gegenstände und Gegner im Umkreis** zu sich.
@@ -182,6 +193,9 @@ Spaghetti-Fähigkeit.
 zu einer Felswand, Mama kommt mit und sichert am Seil. Das vorderste Kind klettert (Vorderansicht):
 oben steht eine Frage, drei Griffe sind die Antworten – 6 Sekunden Zeit. Falsch oder zu langsam heißt eine
 Stufe zurück, nach 10 Stufen ist man oben. Danach hängt dort ein Seil. Das Nachbardorf Rührberg ist noch eine Baustelle.
+
+**Levelaufstieg:** Mit jedem Level gibt es ein Herz mehr, volle Herzen – und **Diamanten als Belohnung,
+fünf mal die neue Levelzahl** (Level 2 bringt 10, Level 5 schon 25).
 
 Der Spielstand wird automatisch im Browser gespeichert („Weiterspielen“ im Titelbild).
 Im Spiel öffnet **Esc / P** (Gamepad: Start, Touch: ☰) das Menü: 3 Speicherplätze und ein **Speichercode**

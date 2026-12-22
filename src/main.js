@@ -74,7 +74,7 @@ function newGame(starter = 'theo') {
     drg: { won: false, started: false, cooled: 0 },
     climb: { done: false },
     k9: { stage: 0, back: false, taken: [] },
-    x10: { stage: 0, carried: 0, delivered: 0, taken: [], buttons: [false, false, false, false, false, false], painting: false, door: false, done: false, heim: 'kleinfeld' },
+    x10: { stage: 0, carried: 0, delivered: 0, taken: [], gespielt: 0, painting: false, door: false, done: false, heim: 'kleinfeld' },
     magnetT: 0, magnetCD: 0, bHoldT: 0, bUsed: false, tornadoT: 0, tornadoCD: 0, boxCD: 0, tornadoHit: 0,
     steps: [], stepDist: 0, flakes: [],
     fissures: [],
@@ -185,6 +185,9 @@ function spawnEnemies(m) {
 
 const needXP = (lvl) => 10 + lvl * 10;
 
+// Diamanten beim Levelaufstieg: Level mal diesen Wert
+const LEVEL_LOHN = 5;
+
 const fx = {
   sfx,
   banner(title, sub, color = '#f8d848') { game.banners.push({ title, sub, color, t: 2.6 }); },
@@ -198,8 +201,13 @@ const fx = {
       st.level++;
       st.maxHearts = Math.min(12, st.maxHearts + 1);
       st.hearts = st.maxHearts;
-      fx.banner('LEVEL UP!', `Die Gruppe ist jetzt Level ${st.level}`);
+      // Belohnung: mit jedem Level gibt es mehr Diamanten (Level 2 → 10, Level 3 → 15 ...)
+      const lohn = LEVEL_LOHN * st.level;
+      game.diamonds += lohn;
+      if (wx != null) float(`+${lohn} Diamanten`, wx, wy - 12, '#88f0ff');
+      fx.banner('LEVEL UP!', `Level ${st.level} – ${lohn} Diamanten Belohnung`);
       setTimeout(sfx.levelUp, 250);
+      setTimeout(sfx.item, 650);
     }
   },
   startChallenge() {
@@ -479,6 +487,7 @@ function update(dt) {
   updateSpitters(dt);
   updateSearchlight(dt);
   updateSwings(dt);
+  updateBells(dt);
   updateDrops(dt);
   updateMagnet(dt);
   updateTornado(dt);
@@ -577,7 +586,7 @@ function fromCode(c) {
     dw: { ...(c.dw || {}), taken: [] },
     lab: { ...(c.lab || {}), taken: [] }, drg: { ...(c.drg || {}) }, climb: { ...(c.climb || {}) },
     k9: { stage: 0, back: false, ...(c.k9 || {}), taken: [] },
-    x10: { stage: 0, carried: 0, delivered: 0, taken: [], buttons: [false, false, false, false, false, false], painting: false, door: false, done: false, ...(c.x10 || {}) },
+    x10: { stage: 0, carried: 0, delivered: 0, taken: [], gespielt: 0, painting: false, door: false, done: false, ...(c.x10 || {}) },
     starter, rec, mama, hasCloak: c.hasCloak || mama === 2,
     quizIntro: true, seenHints: { felixTalk: true },
   };
@@ -3477,13 +3486,13 @@ async function boot() {
 }
 
 // Für Tests/Debugging von außen erreichbar
-window.__theos = { get game() { return game; }, dialog, applySave, goTo: (...a) => goTo(...a), tilt: Tilt, music: Music };
+window.__theos = { get game() { return game; }, dialog, applySave, goTo: (...a) => goTo(...a), tilt: Tilt, music: Music, fx };
 
 boot();
 
 // --- Kapitel 10: Das Weihnachtsdorf ----------------------------------------------
 // Nach Theos Beschreibung: Weihnachtsmann wecken, 24 Geschenke bringen, Schlüssel holen.
-// Unterwegs die drei schwingenden Bäume und das Knopfrätsel am Bergpfad.
+// Unterwegs die drei schwingenden Bäume und das Glockenspiel am Bergpfad.
 
 const X10_MAPS = ['xmas', 'xcave', 'xpath', 'xh1', 'xh2', 'xh3', 'xh4', 'xh5'];
 
@@ -3500,7 +3509,8 @@ function applyX10() {
   const x = game.x10, xp = game.maps.xpath;
   setXmasHeim(x.heim === 'village' ? 'village' : 'kleinfeld');
   for (const id of X10_MAPS) for (const it of game.maps[id].items) if ((x.taken || []).includes(it.id)) it.taken = true;
-  xp.buttons.forEach((bt, i) => { bt.pressed = !!(x.buttons && x.buttons[i]); xp.buttonObjs[i].pressed = bt.pressed; });
+  const bis = x.door ? xp.melodie.length : (x.gespielt || 0);
+  xp.bells.forEach((bl, i) => { bl.ring = 0; xp.bellObjs[i].ring = 0; xp.bellObjs[i].lit = xp.melodie.slice(0, bis).includes(i); });
   if (x.door) xp.setTile(...xp.doorTile, T.CFLOOR);
   if (x.done) xp.setTile(...xp.gateTile, T.CFLOOR);
 }
@@ -3552,28 +3562,53 @@ function x10Talk(id) {
   if (id === 'xelf3') {
     return { lines: game.x10.painting
       ? ['Elf: Du hast das Bild gesehen? Dann weißt du ja Bescheid: der erste rechts und der mittlere links.']
-      : ['Elf: Oben am Bergpfad sind überall Knöpfe – aber die meisten tun gar nichts.', 'Elf: Bei mir in Haus 3 hängt ein Bild davon. Schau es dir genau an, bevor du hochgehst!'] };
+      : ['Elf: Oben am Bergpfad hängt ein Glockenspiel – sechs Glocken über dem Weg.', 'Elf: Die Tür dahinter geht nur auf, wenn jemand die richtige Melodie spielt.', 'Elf: Bei mir in Haus 3 hängt das Notenbild dazu. Schau es dir an, bevor du hochgehst!'] };
   }
   return null;
 }
 
-function checkButtons() {
-  const xp = game.maps.xpath, x = game.x10;
-  const on = xp.buttons.map((b, i) => (b.pressed ? i : -1)).filter((i) => i >= 0);
-  const ok = on.length === 2 && xp.correct.every((i) => on.includes(i));
-  x.buttons = xp.buttons.map((b) => b.pressed);
-  if (ok && !x.door) {
-    x.door = true;
-    xp.setTile(...xp.doorTile, T.CFLOOR);
-    sfx.door();
-    fx.banner('KLACK!', 'Die verschlossene Tür ist aufgegangen', '#a8f070');
-  } else if (!ok && x.door) {
-    x.door = false;
-    xp.setTile(...xp.doorTile, T.BARS);
-    sfx.door();
-    fx.toast('Schnapp! Die Tür fällt wieder zu. Es darf kein Knopf zu viel gedrückt sein.', 3);
+// --- Glockenspiel am Bergpfad ------------------------------------------------------
+// Zu spielen ist der Anfang von Jingle Bells (siehe das Bild in Haus 3). Ein falscher
+// Ton setzt die Melodie zurück – man kann also beliebig oft von vorn anfangen.
+function bellHit(i) {
+  const xp = game.maps.xpath, x = game.x10, bl = xp.bells[i];
+  bl.ring = 1;
+  xp.bellObjs[i].ring = 1;
+  sfx.bell(bl.hz);
+  if (x.door) {                                  // schon gelöst – die Glocken bleiben spielbar
+    float(bl.note, bl.x * TILE + 4, bl.y * TILE - 6, '#ffe878');
+    return;
+  }
+  const dran = xp.melodie[x.gespielt || 0];
+  if (i === dran) {
+    x.gespielt = (x.gespielt || 0) + 1;
+    xp.bellObjs[i].lit = true;
+    float(`${x.gespielt}/${xp.melodie.length}`, bl.x * TILE + 2, bl.y * TILE - 6, '#a8f070');
+    if (x.gespielt >= xp.melodie.length) {
+      x.door = true;
+      xp.setTile(...xp.doorTile, T.CFLOOR);
+      setTimeout(sfx.door, 500);
+      fx.banner('JINGLE BELLS!', 'Die Melodie stimmt – die Tür geht auf', '#a8f070');
+    } else fx.toast(`Richtig! ${x.gespielt} von ${xp.melodie.length} Tönen.`, 1.6);
+  } else {
+    const war = x.gespielt || 0;
+    x.gespielt = 0;
+    xp.bellObjs.forEach((o) => { o.lit = false; });
+    setTimeout(sfx.clunk, 260);
+    fx.toast(war ? 'Falscher Ton! Die Melodie fängt wieder von vorne an.' : 'Das war nicht der erste Ton der Melodie.', 2.4);
   }
   save();
+}
+
+// Die Glocken klingen aus
+function updateBells(dt) {
+  const m = map();
+  if (!m.bells) return;
+  for (let i = 0; i < m.bells.length; i++) {
+    if (m.bells[i].ring <= 0) continue;
+    m.bells[i].ring = Math.max(0, m.bells[i].ring - dt * 1.1);
+    m.bellObjs[i].ring = m.bells[i].ring;
+  }
 }
 
 function x10Interact(m, tx, ty) {
@@ -3583,28 +3618,20 @@ function x10Interact(m, tx, ty) {
     x.painting = true;
     save();
     dialog.open([
-      'Ein gemaltes Bild vom Bergpfad. Sechs Knöpfe sind darauf zu sehen.',
-      'Zwei davon sind rot gemalt: der erste Knopf auf der rechten Seite und der mittlere auf der linken.',
-      'Die anderen vier sind grau.',
+      'Ein gemaltes Notenbild. Unten hängt eine Reihe aus sechs Glocken: G, C, D, E, F und A.',
+      'Darüber steht die Melodie, von links nach rechts zu lesen:',
+      'E E E · E E E · E G C D E',
+      'Das ist doch Jingle Bells! Die Glocken hängen am Bergpfad.',
     ]);
-    if (erstes) fx.banner('EIN HINWEIS!', 'Erster rechts, mittlerer links', '#88e0ff');
+    if (erstes) fx.banner('DIE MELODIE!', 'E E E · E E E · E G C D E', '#88e0ff');
     return true;
   }
   if (m.id === 'xpath') {
-    const i = m.buttons.findIndex((b) => b.x === tx && b.y === ty);
-    if (i >= 0) {
-      const bt = m.buttons[i];
-      bt.pressed = !bt.pressed;
-      m.buttonObjs[i].pressed = bt.pressed;
-      sfx.blip();
-      const an = m.buttons.filter((b) => b.pressed).length;
-      fx.toast(bt.pressed ? `Klick. ${an} von 6 Knöpfen sind gedrückt.` : `Der Knopf springt zurück. ${an} von 6 gedrückt.`, 2);
-      checkButtons();
-      return true;
-    }
+    const i = m.bells.findIndex((bl) => bl.x === tx && bl.y === ty);
+    if (i >= 0) { bellHit(i); return true; }
     if (m.doorTile[0] === tx && m.doorTile[1] === ty && m.tile(tx, ty) === T.BARS) {
-      dialog.open(['Eine verschlossene Tür. Sie hat kein Schloss – nur die Knöpfe auf dem Pfad können sie öffnen.',
-        x.painting ? 'Auf dem Bild waren der erste rechts und der mittlere links rot.' : 'Vielleicht weiß jemand im Dorf, welche die richtigen sind?']);
+      dialog.open(['Eine verschlossene Tür. Sie hat kein Schloss – sie geht nur auf, wenn das Glockenspiel die richtige Melodie spielt.',
+        x.painting ? 'Auf dem Bild in Haus 3 stand: E E E · E E E · E G C D E.' : 'Vielleicht hängt irgendwo im Dorf ein Bild mit der Melodie?']);
       return true;
     }
     if (m.gateTile[0] === tx && m.gateTile[1] === ty && m.tile(tx, ty) === T.LOCKED) {
@@ -3642,9 +3669,12 @@ function updateSwings(dt) {
     o.swing = sw.swing;
     o.strike = sw.strike;
     if (sw.phase < 0.44 || sw.phase > 0.56 || game.hurtT > 0 || game.faintT > 0) continue;
-    const [zx, zy, zw, zh] = sw.zone;
+    // Getroffen wird nur, wer den Ast wirklich berührt – der hängt unter der Krone
+    // und wischt waagerecht durch. Früher war das ein ganzer 3x3-Kachel-Block.
+    const astX = sw.x * TILE + 13 + sw.swing * 13;
+    const astY = sw.y * TILE + 21;
     const px0 = L.x + 8, py0 = L.y + 10;
-    if (px0 < zx * TILE || px0 > (zx + zw) * TILE || py0 < zy * TILE || py0 > (zy + zh) * TILE) continue;
+    if (Math.abs(px0 - astX) > 9 || Math.abs(py0 - astY) > 8) continue;
     sw.strike = 0.35;
     o.strike = 0.35;
     swingHit(sw, L);

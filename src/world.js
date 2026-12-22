@@ -50,6 +50,7 @@ export function makeMap({ id, w, h, fill, edge, theme }) {
   const texts = new Map();
   const counter = new Set();
   const under = new Map();
+  const opened = new Set();                 // Kacheln, die trotz ihres Typs begehbar sind (offene Tore)
   const inside = (x, y) => x >= 0 && y >= 0 && x < w && y < h;
 
   const map = {
@@ -61,6 +62,7 @@ export function makeMap({ id, w, h, fill, edge, theme }) {
     isSolidTile(tx, ty) {
       if (ty < 0 && map.northExit && map.northExitCols.includes(tx)) return false;
       if (!inside(tx, ty)) return true;
+      if (opened.has(`${tx},${ty}`)) return false;
       return SOLID.has(tiles[ty][tx]) || block[ty][tx];
     },
     isCounter(tx, ty) { return counter.has(`${tx},${ty}`); },
@@ -81,6 +83,8 @@ export function makeMap({ id, w, h, fill, edge, theme }) {
     rect(x, y, ww, hh, t) { for (let j = y; j < y + hh; j++) for (let i = x; i < x + ww; i++) b.set(i, j, t); },
     solid(x, y, ww = 1, hh = 1) { for (let j = y; j < y + hh; j++) for (let i = x; i < x + ww; i++) if (inside(i, j)) block[j][i] = true; },
     free(x, y) { if (inside(x, y)) block[y][x] = false; },
+    // Offenes Tor: bleibt optisch ein Tor, ist aber begehbar
+    open(x, y) { if (inside(x, y)) { opened.add(`${x},${y}`); block[y][x] = false; } },
     say: (x, y, lines) => texts.set(`${x},${y}`, lines),
     counter: (x, y) => counter.add(`${x},${y}`),
     under: (x, y, t) => under.set(`${x},${y}`, t),
@@ -1365,27 +1369,65 @@ export function drawSwingTree(g, o, cx, cy) {
   px(g, '#2a6a34', X + 10 + ax, Y + 16, 6, 4);
 }
 
-export function drawButton(g, o, cx, cy) {
-  const X = o.x * TILE - cx, Y = o.y * TILE - cy;
-  px(g, '#3a3a46', X + 2, Y + 4, 12, 9);
-  px(g, '#56566a', X + 3, Y + 5, 10, 7);
-  const on = o.pressed;
-  px(g, on ? '#5ad88a' : '#c84040', X + 4, Y + (on ? 8 : 6), 8, on ? 3 : 5);
-  px(g, on ? '#a8f0c0' : '#e87070', X + 5, Y + (on ? 8 : 6), 6, 1);
+// Winzige 3x5-Buchstaben für die Glockennamen
+const MINI = {
+  A: ['111', '101', '111', '101', '101'],
+  C: ['111', '100', '100', '100', '111'],
+  D: ['110', '101', '101', '101', '110'],
+  E: ['111', '100', '111', '100', '111'],
+  F: ['111', '100', '111', '100', '100'],
+  G: ['111', '100', '101', '101', '111'],
+};
+function miniText(g, ch, color, x, y) {
+  const rows = MINI[ch];
+  if (!rows) return;
+  for (let j = 0; j < 5; j++) for (let i = 0; i < 3; i++) if (rows[j][i] === '1') px(g, color, x + i, y + j, 1, 1);
 }
 
-// Bild an der Wand: zeigt den Bergpfad mit sechs Knöpfen, zwei davon rot
-export function drawPainting(g, o, cx, cy) {
+// Glocke am Balken. o.ring > 0 heißt, sie klingt gerade; o.lit markiert die schon
+// richtig gespielten Glocken.
+export function drawBell(g, o, cx, cy) {
   const X = o.x * TILE - cx, Y = o.y * TILE - cy;
-  const W = (o.w || 3) * TILE;
-  px(g, '#6a4420', X, Y, W, 13); px(g, '#9a6a34', X + 1, Y + 1, W - 2, 11);
-  px(g, '#1a2a3a', X + 2, Y + 2, W - 4, 9);
-  px(g, '#8a7a5a', X + 4, Y + 9, W - 8, 2);                                // Pfad
-  px(g, '#5a6a7a', X + 3, Y + 3, W - 6, 4);                                // Fels
-  const n = 6, step = (W - 14) / (n - 1);
-  for (let i = 0; i < n; i++) {
-    const bx = X + 7 + Math.round(i * step), by = Y + (i % 2 ? 4 : 8);
-    px(g, (i === 1 || i === 2) ? '#e03030' : '#88909c', bx, by, 3, 3);
+  const r = Math.max(0, Math.min(1, o.ring || 0));
+  const kipp = Math.round(Math.sin(r * 30) * 2 * r);
+  px(g, '#5a3a1e', X, Y, TILE, 2);                              // Tragbalken
+  px(g, '#7a4e26', X, Y, TILE, 1);
+  px(g, '#c8c8d8', X + 7 + ((kipp / 2) | 0), Y + 2, 2, 2);      // Öse
+  const bx = X + 4 + kipp;
+  const gold = o.lit ? '#ffe878' : '#e0b040';
+  px(g, '#8a6420', bx + 1, Y + 4, 6, 8);                        // Korpus
+  px(g, gold, bx + 2, Y + 5, 4, 6);
+  px(g, '#8a6420', bx, Y + 11, 8, 2);                           // Schallrand
+  px(g, gold, bx + 1, Y + 11, 6, 1);
+  px(g, '#6a4a10', bx + 3, Y + 13, 2, 2);                       // Klöppel
+  miniText(g, o.note, '#4a3000', bx + 2, Y + 5);
+  if (r > 0) {                                                   // Schallwellen
+    for (let i = 0; i < 2; i++) {
+      const a = (r * (0.8 - i * 0.3)).toFixed(2);
+      const d = 2 + i * 3 + Math.round((1 - r) * 4);
+      px(g, `rgba(255,248,200,${a})`, bx - d - 1, Y + 7 + i, 2, 1);
+      px(g, `rgba(255,248,200,${a})`, bx + 7 + d, Y + 7 + i, 2, 1);
+    }
+  }
+}
+
+// Das Bild in Haus 3: die Melodie fürs Glockenspiel, von links nach rechts zu lesen
+export function drawPainting(g, o, cx, cy) {
+  const X = o.x * TILE - cx, Y = o.y * TILE - cy - 2;
+  const W = (o.w || 6) * TILE, H = 26;
+  px(g, '#6a4420', X, Y, W, H); px(g, '#9a6a34', X + 1, Y + 1, W - 2, H - 2);
+  px(g, '#101c2c', X + 3, Y + 3, W - 6, H - 6);
+  const NOTEN = ['G', 'C', 'D', 'E', 'F', 'A'];                 // tief nach hoch
+  const MEL = [3, 3, 3, 3, 3, 3, 3, 0, 1, 2, 3];                // Jingle Bells
+  MEL.forEach((n, i) => {
+    const bx = X + 6 + i * 8;
+    miniText(g, NOTEN[n], n === 3 ? '#f8f0b0' : '#a8e0ff', bx, Y + 13 - n * 2);
+    if (i === 2 || i === 5) px(g, '#46587c', bx + 6, Y + 4, 1, 13);   // Taktstrich
+  });
+  for (let i = 0; i < 6; i++) {                                  // Glockenreihe als Unterschrift
+    const bx = X + 9 + i * 14;
+    px(g, '#8a6420', bx, Y + 19, 6, 4); px(g, '#e0b040', bx + 1, Y + 19, 4, 3);
+    px(g, '#8a6420', bx - 1, Y + 22, 8, 1);
   }
 }
 
