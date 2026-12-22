@@ -3444,11 +3444,19 @@ function resize() {
   const portraitTouch = isTouch() && innerHeight > innerWidth;
   const availW = innerWidth, availH = innerHeight - (portraitTouch ? 210 : 0);
   K = Math.max(1, Math.floor(Math.min(availW / W, availH / H) * dpr));
-  view.width = W * K;
-  view.height = H * K;
+  // Nur neu anlegen, wenn sich wirklich etwas ändert: jede Zuweisung an width/height
+  // löscht die Leinwand. Auf dem Handy feuert resize beim Ein- und Ausblenden der
+  // Adressleiste dauernd – das gab bei jedem Mal ein leeres Bild (weißes Blitzen).
+  const bw = W * K, bh = H * K;
+  if (view.width !== bw || view.height !== bh) {
+    view.width = bw;
+    view.height = bh;
+    if (game && game.state) render();            // sofort wieder füllen, kein leerer Frame
+  }
   const cssW = Math.min(availW, (availH * W) / H);
-  view.style.width = `${cssW}px`;
-  view.style.height = `${(cssW * H) / W}px`;
+  const cssH = (cssW * H) / W;
+  if (view.style.width !== `${cssW}px`) view.style.width = `${cssW}px`;
+  if (view.style.height !== `${cssH}px`) view.style.height = `${cssH}px`;
 }
 
 let last = performance.now();
