@@ -257,9 +257,22 @@ Bass, Begleitung und Schlagzeug entstehen automatisch.
 | Menü (Speichern/Laden) | Esc / P | Start | ☰ |
 | 3D-Ansicht umschalten | T | – | im Menü |
 | Musik an/aus | M | – | im Menü |
+| Vollbild | V | – | ⛶ oben rechts / im Menü |
 | Gruppe trennen/sammeln (Kapitel 6) | G | Select | ⋔ |
 
 In Schule und Laden: hoch/runter wählen, A bestätigen, B zurück – oder direkt antippen.
+
+**Vollbild** (Taste **V**, der Knopf ⛶ oben rechts oder das Pause-Menü) blendet Adressleiste und
+Systemleisten aus – auf dem Handy im Querformat macht das den Unterschied, weil sonst kaum Höhe für das
+Spielfeld bleibt. Dabei wird, wo der Browser es zulässt, auch die Bildschirmdrehung auf quer festgehalten.
+Die Einstellung merkt sich der Browser und stellt sie beim nächsten Tippen wieder her – von selbst geht das
+nicht, Vollbild braucht immer eine Eingabe. Läuft das Spiel in einem fremden Rahmen (zum Beispiel
+eingebettet auf einer anderen Seite), verweigern manche Browser Vollbild; dann sagt das Spiel das und man
+öffnet es in einem eigenen Tab.
+
+**Touch-Steuerung:** Hochkant liegt sie unter dem Spielfeld. Im Querformat ist das Spielfeld 3:2 und lässt
+links und rechts breite Ränder frei – dort sitzen Steuerkreuz und Knöpfe, sodass kein Knopf über dem Spiel
+liegt. Das Spielfeld wird entsprechend eingepasst.
 
 ## Lernaufgaben ergänzen
 

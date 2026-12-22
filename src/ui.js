@@ -342,7 +342,9 @@ export class PauseUI {
     if (mode === 'main') {
       this.items = this.fromTitle
         ? [['load', 'Spielstand laden'], ['enter', 'Speichercode eingeben'], ['back', 'Zurück']]
-        : [['resume', 'Weiterspielen'], ['save', 'Speichern'], ['load', 'Laden'], ['code', 'Speichercode anzeigen'], ['enter', 'Speichercode eingeben'], ['tilt', `3D-Ansicht: ${this.api.tiltLabel()}`], ['music', `Musik: ${this.api.musicLabel()}`], ['title', 'Zum Titelbild']];
+        : [['resume', 'Weiterspielen'], ['save', 'Speichern'], ['load', 'Laden'], ['code', 'Speichercode anzeigen'], ['enter', 'Speichercode eingeben'],
+          ...(this.api.vollMoeglich && this.api.vollMoeglich() ? [['voll', `Vollbild: ${this.api.vollLabel()}`]] : []),
+          ['tilt', `3D-Ansicht: ${this.api.tiltLabel()}`], ['music', `Musik: ${this.api.musicLabel()}`], ['title', 'Zum Titelbild']];
     } else if (mode === 'code') {
       this.codeText = this.api.code();
       this.items = [['back', 'Zurück']];
@@ -361,6 +363,7 @@ export class PauseUI {
     if (id === 'title') { this.closed = true; this.api.toTitle(); return; }
     if (id === 'music') { this.api.toggleMusic(); this.fx.sfx.blip(); const keep = this.sel; this.setMode('main'); this.sel = keep; return; }
     if (id === 'tilt') { this.api.cycleTilt(); this.fx.sfx.blip(); const keep = this.sel; this.setMode('main'); this.sel = keep; return; }
+    if (id === 'voll') { this.api.toggleVoll(); this.fx.sfx.blip(); const keep = this.sel; setTimeout(() => { this.setMode('main'); this.sel = keep; }, 120); return; }
     if (id === 'enter') { const r = this.api.enterCode(); if (r) this.msg = r; if (r && r.ok) this.closed = true; return; }
     if (id.startsWith('slot')) {
       const n = Number(id.slice(4));

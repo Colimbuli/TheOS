@@ -10,43 +10,75 @@
 <style>
   html, body { margin: 0; height: 100%; background: #0b0f1a; overflow: hidden;
     touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
-  #wrap { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  #wrap { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: #0b0f1a; }
   #screen { display: block; background: #000; outline: none; image-rendering: pixelated; image-rendering: crisp-edges; }
 
+  /* --- Touch-Steuerung ------------------------------------------------------ */
   #touch, #touch2 { display: none; }
-  /* Zwei Spieler am selben Gerät: links Spieler 1, rechts Spieler 2 */
-  body.touch.duell #touch2 { display: flex; justify-content: space-between; align-items: center;
-    width: 100%; max-width: 560px; height: 160px; padding: 0 24px; box-sizing: border-box; }
-  body.touch.duell #touch > #btns, body.touch.duell #btnM { opacity: .35; }
-  @media (orientation: landscape) {
-    body.touch.duell #touch2 { position: fixed; right: 0; bottom: 8px; left: auto; width: 46%; max-width: none;
-      pointer-events: none; opacity: .75; }
-    body.touch.duell #touch2 > * { pointer-events: auto; }
-    body.touch.duell #touch { left: 0; right: auto; width: 46%; }
-  }
-  #dpad2 { position: relative; width: 120px; height: 120px; touch-action: none; }
-  #dpad2 .arm { position: absolute; background: #2a3148; border: 3px solid #0e1220; border-radius: 10px; }
-  #dpad2 .h { left: 0; right: 0; top: 39px; height: 36px; }
-  #dpad2 .v { top: 0; bottom: 0; left: 39px; width: 36px; }
-  #btnA2 { background: #2f8fc8; }
-  body.touch #touch { display: flex; justify-content: space-between; align-items: center;
-    width: 100%; max-width: 560px; height: 200px; padding: 0 24px; box-sizing: border-box; }
-  @media (orientation: landscape) {
-    body.touch #touch { position: fixed; left: 0; right: 0; bottom: 8px; max-width: none; pointer-events: none; opacity: .6; }
-    body.touch #touch > * { pointer-events: auto; }
-  }
-  #dpad { position: relative; width: 140px; height: 140px; touch-action: none; }
-  #dpad .arm { position: absolute; background: #2a3148; border: 3px solid #0e1220; border-radius: 10px; }
+
+  #dpad, #dpad2 { position: relative; touch-action: none; }
+  #dpad { width: 140px; height: 140px; }
+  #dpad2 { width: 120px; height: 120px; }
+  #dpad .arm, #dpad2 .arm { position: absolute; background: #2a3148; border: 3px solid #0e1220; border-radius: 10px; }
   #dpad .h { left: 0; right: 0; top: 46px; height: 42px; }
   #dpad .v { top: 0; bottom: 0; left: 46px; width: 42px; }
+  #dpad2 .h { left: 0; right: 0; top: 39px; height: 36px; }
+  #dpad2 .v { top: 0; bottom: 0; left: 39px; width: 36px; }
+
   #btns { display: flex; gap: 18px; align-items: center; transform: rotate(-18deg); }
   .btn { width: 68px; height: 68px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
     font: 18px "Press Start 2P", monospace; color: #fff; border: 3px solid #0e1220; touch-action: none; }
   #btnA { background: #c8384a; margin-top: -30px; }
   #btnB { background: #3a58c8; margin-top: 30px; }
+  #btnA2 { background: #2f8fc8; }
   .btn.small { width: 48px; height: 48px; font: 22px system-ui, sans-serif; background: #4a5068; margin-top: 50px; }
-  #btnM { position: fixed; top: 10px; right: 10px; margin: 0; width: 44px; height: 44px; font-size: 20px; opacity: .8; }
   .btn.on { filter: brightness(1.4); }
+
+  #btnM, #btnF { position: fixed; top: max(8px, env(safe-area-inset-top)); margin: 0;
+    width: 44px; height: 44px; font-size: 20px; opacity: .8; }
+  #btnM { right: max(8px, env(safe-area-inset-right)); }
+  #btnF { right: calc(max(8px, env(safe-area-inset-right)) + 52px); }
+  body.kein-vollbild #btnF { display: none; }
+
+  /* Hochkant: Steuerung unter dem Spielfeld */
+  body.touch #touch { display: flex; justify-content: space-between; align-items: center;
+    width: 100%; max-width: 560px; height: 200px; padding: 0 24px; box-sizing: border-box; }
+  body.touch.duell #touch2 { display: flex; justify-content: space-between; align-items: center;
+    width: 100%; max-width: 560px; height: 150px; padding: 0 24px; box-sizing: border-box; }
+  body.touch.duell #btnM { opacity: .35; }
+
+  /* Querformat: das Spielfeld ist 3:2, links und rechts bleiben breite Ränder frei.
+     Dort sitzt die Steuerung – so liegt kein Knopf mehr über dem Spiel. */
+  @media (orientation: landscape) {
+    body.touch #touch, body.touch.duell #touch2 {
+      position: fixed; inset: 0; display: block; width: auto; max-width: none; height: auto;
+      padding: 0; pointer-events: none; opacity: .62; }
+    body.touch #touch > *, body.touch.duell #touch2 > * { pointer-events: auto; position: fixed; }
+
+    body.touch #touch, body.touch.duell #touch2 { opacity: .75; }
+    body.touch #dpad { left: max(6px, env(safe-area-inset-left)); bottom: max(14px, env(safe-area-inset-bottom));
+      width: 104px; height: 104px; }
+    body.touch #dpad .h { top: 34px; height: 36px; }
+    body.touch #dpad .v { left: 34px; width: 36px; }
+    body.touch #btns { right: max(6px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom));
+      flex-direction: column-reverse; gap: 8px; transform: none; align-items: center; }
+    body.touch #btns > * { margin-top: 0 !important; }
+    body.touch .btn { width: 58px; height: 58px; }
+    body.touch .btn.small { width: 42px; height: 42px; font-size: 18px; }
+
+    /* Schneeballschlacht: Spieler 1 am linken Rand, Spieler 2 am rechten,
+       der Wurfknopf jeweils über dem Steuerkreuz – beides neben dem Spielfeld. */
+    body.touch.duell #btns { left: calc(max(6px, env(safe-area-inset-left)) + 22px); right: auto;
+      bottom: calc(max(14px, env(safe-area-inset-bottom)) + 114px); }
+    body.touch.duell #btnB, body.touch.duell #btnS, body.touch.duell #btnG { display: none; }
+    body.touch.duell #dpad2 { right: max(6px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom));
+      width: 104px; height: 104px; }
+    body.touch.duell #dpad2 .h { top: 34px; height: 36px; }
+    body.touch.duell #dpad2 .v { left: 34px; width: 36px; }
+    body.touch.duell #btnA2 { right: calc(max(6px, env(safe-area-inset-right)) + 22px);
+      bottom: calc(max(14px, env(safe-area-inset-bottom)) + 114px); }
+  }
 </style>
 </head>
 <body>
@@ -55,6 +87,7 @@
   <div id="touch">
     <div id="dpad"><div class="arm h"></div><div class="arm v"></div></div>
     <div class="btn small" id="btnM" title="Menü">&#9776;</div>
+    <div class="btn small" id="btnF" title="Vollbild">&#9974;</div>
     <div id="btns"><div class="btn small" id="btnG" title="Trennen/Sammeln" style="display:none">&#8916;</div><div class="btn small" id="btnS">&#8644;</div><div class="btn" id="btnB">B</div><div class="btn" id="btnA">A</div></div>
   </div>
   <!-- Schneeballschlacht: Spieler 2 bekommt rechts ein eigenes Steuerkreuz -->

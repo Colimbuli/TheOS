@@ -15,6 +15,7 @@ const KEYMAP = {
   Escape: 'menu', KeyP: 'menu',
   KeyT: 'tilt',
   KeyM: 'music',
+  KeyV: 'full',
   KeyG: 'split',
 };
 
@@ -38,7 +39,7 @@ let onGesture = () => {};
 export const input = {
   dir: { x: 0, y: 0 },
   a: false, b: false,
-  aPressed: false, bPressed: false, swapPressed: false, menuPressed: false, tiltPressed: false, musicPressed: false, splitPressed: false,
+  aPressed: false, bPressed: false, swapPressed: false, menuPressed: false, tiltPressed: false, musicPressed: false, splitPressed: false, fullPressed: false,
   tapY: 0, // kurzer Tipp hoch/runter (für Menüs), auch wenn zwischen zwei Frames losgelassen
   device: 'keyboard',
   duell: false,            // zwei Spieler: WASD gehört dann Spieler 2
@@ -157,7 +158,7 @@ function setupTouch() {
     btn2.addEventListener('pointerleave', up2);
   }
 
-  for (const [id, k] of [['btnA', 'a'], ['btnB', 'b'], ['btnS', 'swap'], ['btnM', 'menu'], ['btnG', 'split']]) {
+  for (const [id, k] of [['btnA', 'a'], ['btnB', 'b'], ['btnS', 'swap'], ['btnM', 'menu'], ['btnG', 'split'], ['btnF', 'full']]) {
     const el = document.getElementById(id);
     const up = () => { tc[k] = false; el.classList.remove('on'); };
     el.addEventListener('pointerdown', (e) => {
@@ -211,11 +212,12 @@ export function pollInput() {
   prevM = menu;
   input.tiltPressed = !!latched.tilt;
   input.musicPressed = !!latched.music;
+  input.fullPressed = !!latched.full;
   const split = held('split');
   input.splitPressed = (split && !prevG) || !!latched.split;
   prevG = split;
   input.tapY = latched.up ? -1 : latched.down ? 1 : 0;
-  latched.a = latched.b = latched.swap = latched.up = latched.down = latched.menu = latched.tilt = latched.music = latched.split = false;
+  latched.a = latched.b = latched.swap = latched.up = latched.down = latched.menu = latched.tilt = latched.music = latched.split = latched.full = false;
   if (input.aPressed || input.bPressed) onGesture();
   prevA = input.a;
   prevB = input.b;

@@ -13,6 +13,7 @@ import { createVillage, createSchool, createShop, createCave, CAVE_SPAWN, create
   createXmas, createXCave, createXPath, createXH1, createXH2, createXH3, createXH4, createXH5, placeGifts, GIFTS, XMAS_SPAWN, XPATH_SPAWN } from './maps.js';
 import { ClimbUI } from './climb.js';
 import { DuellUI } from './duell.js';
+import Vollbild from './fullscreen.js';
 import { charSprite, heartSprite, itemSprite, slimeSprite, koboldSprite, trollSprite, fireSprite, ghostSprite, witchSprite, grafSprite, batSprite, guardSprite, bomberSprite, bombSprite, rockSprite, mtrollSprite, rockmonSprite, rockBossSprite, dragonSprite } from './sprites.js';
 import { createNPCs, talkTo, ferdinandDoor, leverDialog, HEROES, questHint, ABILITY_NAME, STARTERS, HOME, THEO_BUSH, theoNPC, allHeroes } from './npcs.js';
 import { Dialog } from './dialog.js';
@@ -393,6 +394,7 @@ function update(dt) {
   pollInput();
   if (input.tiltPressed) cycleTilt();
   if (input.musicPressed) toggleMusic();
+  if (input.fullPressed) vollUmschalten();
   Music.update(currentSong());
   const tap = canvasTap;
   canvasTap = false;
@@ -542,6 +544,9 @@ const PAUSE_API = {
     return { ok: true, text: '' };
   },
   toTitle() { save(); newGame(); dialog.active = false; },
+  vollMoeglich: () => Vollbild.moeglich(),
+  vollLabel: () => Vollbild.label(),
+  toggleVoll: () => vollUmschalten(),
   tiltLabel: () => Tilt.levelLabel(),
   musicLabel: () => Music.label(),
   toggleMusic: () => Music.toggle(),
@@ -618,6 +623,18 @@ function cycleTilt() {
   Tilt.saveSetting();
   sfx.blip();
   if (game.state === 'play') fx.toast(`3D-Ansicht: ${Tilt.levelLabel()}`, 1.5);
+}
+
+// Vollbild kann der Browser verweigern (zum Beispiel in einem fremden iframe) –
+// dann sagen wir, woran es liegt, statt einfach nichts zu tun.
+function vollUmschalten() {
+  if (!Vollbild.moeglich()) {
+    fx.toast('Vollbild geht hier nicht. Öffne das Spiel in einem eigenen Tab.', 3.5);
+    return;
+  }
+  Promise.resolve(Vollbild.umschalten()).then((ok) => {
+    if (!ok && !Vollbild.an()) fx.toast('Vollbild geht hier nicht. Öffne das Spiel in einem eigenen Tab.', 3.5);
+  });
 }
 
 function openPause(opts) { game.ui = new PauseUI(game, fx, PAUSE_API, opts); }
@@ -3444,9 +3461,13 @@ function renderEnd3() {
 function resize() {
   const dpr = window.devicePixelRatio || 1;
   const portraitTouch = isTouch() && innerHeight > innerWidth;
-  // im Duell braucht Spieler 2 hochkant ein zweites Steuerkreuz darunter
-  const platz = portraitTouch ? (input.duell ? 380 : 210) : 0;
-  const availW = innerWidth, availH = Math.max(80, innerHeight - platz);
+  // Hochkant liegt die Steuerung unter dem Spielfeld, quer links und rechts daneben.
+  // Beides wird abgezogen, damit kein Knopf über dem Spiel liegt.
+  const querTouch = isTouch() && !portraitTouch;
+  const unten = portraitTouch ? (input.duell ? 380 : 210) : 0;
+  const seiten = querTouch ? 230 : 0;
+  const availW = Math.max(120, innerWidth - seiten);
+  const availH = Math.max(80, innerHeight - unten);
   K = Math.max(1, Math.floor(Math.min(availW / W, availH / H) * dpr));
   // Nur neu anlegen, wenn sich wirklich etwas ändert: jede Zuweisung an width/height
   // löscht die Leinwand. Auf dem Handy feuert resize beim Ein- und Ausblenden der
@@ -3475,8 +3496,22 @@ function loop(now) {
 async function boot() {
   Tilt.loadSetting(2);
   newGame();
-  initInput(unlockAudio);
+  // Beim ersten Tippen/Tastendruck Ton freischalten – und Vollbild wieder herstellen,
+  // falls es zuletzt an war (der Browser erlaubt das nur nach einer Eingabe)
+  let vollProbiert = false;
+  initInput(() => {
+    unlockAudio();
+    if (!vollProbiert && Vollbild.gewuenscht() && !Vollbild.an() && Vollbild.moeglich()) {
+      vollProbiert = true;
+      Vollbild.ein();
+    }
+  });
+  if (!Vollbild.moeglich()) document.body.classList.add('kein-vollbild');
   addEventListener('resize', resize);
+  // Beim Wechsel in den Vollbildmodus ändert sich die Fläche erst nach dem Umschalten
+  addEventListener('fullscreenchange', () => setTimeout(resize, 60));
+  addEventListener('webkitfullscreenchange', () => setTimeout(resize, 60));
+  if (screen.orientation) screen.orientation.addEventListener('change', () => setTimeout(resize, 120));
   resize();
   view.addEventListener('pointerdown', (e) => {
     view.focus();
@@ -3498,7 +3533,7 @@ async function boot() {
 }
 
 // Für Tests/Debugging von außen erreichbar
-window.__theos = { get game() { return game; }, dialog, applySave, goTo: (...a) => goTo(...a), tilt: Tilt, music: Music, fx };
+window.__theos = { get game() { return game; }, dialog, applySave, goTo: (...a) => goTo(...a), tilt: Tilt, music: Music, fx, vollbild: Vollbild };
 
 boot();
 
