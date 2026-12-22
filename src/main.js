@@ -12,6 +12,7 @@ import Music, { MAP_SONG } from './music.js';
 import { createVillage, createSchool, createShop, createCave, CAVE_SPAWN, createHaunted, HAUNT_SPAWN, CANDLE_VALUES, createValley, createUnder, VALLEY_SPAWN, createMountain, createLair, MOUNTAIN_SPAWN, LAIR_SPAWN, createDwarf, DWARF_SPAWN, createMaze1, createMaze2, createMaze3, createArena, linkPits, MAZE1_SPAWN, ARENA_SPAWN, createCliff, createRuehrberg, RUEHRBERG_SPAWN, createFHouse, createKCellar, createKShop, createKleinfeld, KLEIN_SPAWN,
   createXmas, createXCave, createXPath, createXH1, createXH2, createXH3, createXH4, createXH5, placeGifts, GIFTS, XMAS_SPAWN, XPATH_SPAWN } from './maps.js';
 import { ClimbUI } from './climb.js';
+import { DuellUI } from './duell.js';
 import { charSprite, heartSprite, itemSprite, slimeSprite, koboldSprite, trollSprite, fireSprite, ghostSprite, witchSprite, grafSprite, batSprite, guardSprite, bomberSprite, bombSprite, rockSprite, mtrollSprite, rockmonSprite, rockBossSprite, dragonSprite } from './sprites.js';
 import { createNPCs, talkTo, ferdinandDoor, leverDialog, HEROES, questHint, ABILITY_NAME, STARTERS, HOME, THEO_BUSH, theoNPC, allHeroes } from './npcs.js';
 import { Dialog } from './dialog.js';
@@ -226,6 +227,7 @@ const fx = {
   },
   openQuiz() { game.ui = new QuizUI(game, fx); },
   openShop() { game.ui = new ShopUI(game, fx); },
+  openDuell() { openDuell(); },
   openRiddle(id) { openRiddle(id); },
   jellyTalk() { return jellyTalk(); },
   k9Talk(id) { return k9Talk(id); },
@@ -3442,7 +3444,9 @@ function renderEnd3() {
 function resize() {
   const dpr = window.devicePixelRatio || 1;
   const portraitTouch = isTouch() && innerHeight > innerWidth;
-  const availW = innerWidth, availH = innerHeight - (portraitTouch ? 210 : 0);
+  // im Duell braucht Spieler 2 hochkant ein zweites Steuerkreuz darunter
+  const platz = portraitTouch ? (input.duell ? 380 : 210) : 0;
+  const availW = innerWidth, availH = Math.max(80, innerHeight - platz);
   K = Math.max(1, Math.floor(Math.min(availW / W, availH / H) * dpr));
   // Nur neu anlegen, wenn sich wirklich etwas ändert: jede Zuweisung an width/height
   // löscht die Leinwand. Auf dem Handy feuert resize beim Ein- und Ausblenden der
@@ -3569,10 +3573,27 @@ function x10Talk(id) {
   if (id === 'xelf2') return { lines: ['Elf: In Haus 2 liegt eines oben auf dem Bett. Aber pst, das habe ich dir nicht gesagt.'] };
   if (id === 'xelf3') {
     return { lines: game.x10.painting
-      ? ['Elf: Du hast das Bild gesehen? Dann weißt du ja Bescheid: der erste rechts und der mittlere links.']
+      ? ['Elf: Du hast das Notenbild gesehen? Dann kennst du ja die Melodie: E E E, E E E, E G C D E.']
       : ['Elf: Oben am Bergpfad hängt ein Glockenspiel – sechs Glocken über dem Weg.', 'Elf: Die Tür dahinter geht nur auf, wenn jemand die richtige Melodie spielt.', 'Elf: Bei mir in Haus 3 hängt das Notenbild dazu. Schau es dir an, bevor du hochgehst!'] };
   }
+  if (id === 'xelf4') {
+    return {
+      lines: ['Elf: Lust auf eine Schneeballschlacht? Die geht nur zu zweit!',
+        'Elf: Sieben Treffer gewinnen. Los, ab aufs Feld!'],
+      after() { openDuell(); },
+    };
+  }
   return null;
+}
+
+// --- Schneeballschlacht (zwei Spieler) ---------------------------------------------
+function openDuell() {
+  game.ui = new DuellUI(game, fx, {
+    onQuit(sieger, punkte) {
+      if (sieger >= 0) fx.banner('SCHNEEBALLSCHLACHT', `${punkte[0]} : ${punkte[1]} – gut geworfen!`, '#a8e0ff');
+      else fx.toast('Unentschieden! Noch mal?', 3);
+    },
+  });
 }
 
 // --- Glockenspiel am Bergpfad ------------------------------------------------------

@@ -290,7 +290,7 @@ export function talkTo(n, game, fx) {
     case 'kseller1': case 'kseller2': case 'papa':
       return fx.k9Talk(n.id);
 
-    case 'santa': case 'xelf1': case 'xelf2': case 'xelf3':
+    case 'santa': case 'xelf1': case 'xelf2': case 'xelf3': case 'xelf4':
       return fx.x10Talk(n.id);
 
     case 'ruehr_kid':

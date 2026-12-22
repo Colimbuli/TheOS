@@ -194,6 +194,28 @@ zu einer Felswand, Mama kommt mit und sichert am Seil. Das vorderste Kind klette
 oben steht eine Frage, drei Griffe sind die Antworten – 6 Sekunden Zeit. Falsch oder zu langsam heißt eine
 Stufe zurück, nach 10 Stufen ist man oben. Danach hängt dort ein Seil. Das Nachbardorf Rührberg ist noch eine Baustelle.
 
+## Schneeballschlacht (zwei Spieler)
+
+Im Weihnachtsdorf steht an der Dorfstraße ein Elf, der zur **Schneeballschlacht** einlädt – der einzige
+Modus für zwei Spieler am selben Gerät. Gekämpft wird auf einem abgesteckten Schneefeld, das genau einen
+Bildschirm groß ist (15 x 10 Kacheln): Die Kamera steht still, beide sind immer zu sehen. Verschneite
+Felsen geben Deckung und halten Schneebälle auf; das Feld ist spiegelsymmetrisch, keiner hat den besseren
+Platz.
+
+Ein Treffer gibt einen Punkt und macht den Getroffenen eine knappe Sekunde benommen. **Sieben Treffer
+gewinnen**, sonst entscheidet nach 99 Sekunden der Punktestand. Gespielt werden die ersten beiden Kinder
+der Gruppe (Jelly bleibt draußen, Katzen werfen nicht).
+
+| | Spieler 1 | Spieler 2 |
+|---|---|---|
+| Laufen | Pfeiltasten | W A S D |
+| Werfen | Leertaste / Enter | Umschalt / F |
+| Gamepad | erstes Pad | zweites Pad |
+| Touch | Steuerkreuz links | Steuerkreuz rechts |
+
+Solange keine Schlacht läuft, bleibt W A S D wie bisher zusätzlich Steuerung für Spieler 1. **Esc** (oder
+Start am Gamepad) bricht ab und bringt beide zurück ins Dorf.
+
 **Levelaufstieg:** Mit jedem Level gibt es ein Herz mehr, volle Herzen – und **Diamanten als Belohnung,
 fünf mal die neue Levelzahl** (Level 2 bringt 10, Level 5 schon 25).
 

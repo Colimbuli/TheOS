@@ -1376,6 +1376,8 @@ export function createXmas() {
   map.npcs.push({ id: 'xelf1', pal: 'elf', x: 12 * TILE, y: 9 * TILE, dir: 2, anim: 0, moving: false });
   map.npcs.push({ id: 'xelf2', pal: 'elf', x: 20 * TILE, y: 13 * TILE, dir: 0, anim: 0, moving: false });
   map.npcs.push({ id: 'xelf3', pal: 'elf', x: 7 * TILE, y: 22 * TILE, dir: 1, anim: 0, moving: false });
+  // lädt zur Schneeballschlacht ein (Zweispielermodus)
+  map.npcs.push({ id: 'xelf4', pal: 'elf', x: 10 * TILE, y: 16 * TILE, dir: 0, anim: 0, moving: false });
 
   map.hints = [
     [4, 22, 10, 26, 'Ein Weihnachtsdorf! Fünf Häuser, ein großer Baum – und rechts eine Höhle.'],

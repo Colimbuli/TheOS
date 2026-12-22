@@ -1370,7 +1370,9 @@ export function drawSwingTree(g, o, cx, cy) {
 }
 
 // Winzige 3x5-Buchstaben für die Glockennamen
-const MINI = {
+export const MINI = {
+  '1': ['010', '110', '010', '010', '111'],
+  '2': ['111', '001', '111', '100', '111'],
   A: ['111', '101', '111', '101', '101'],
   C: ['111', '100', '100', '100', '111'],
   D: ['110', '101', '101', '101', '110'],
@@ -1378,7 +1380,7 @@ const MINI = {
   F: ['111', '100', '111', '100', '100'],
   G: ['111', '100', '101', '101', '111'],
 };
-function miniText(g, ch, color, x, y) {
+export function miniText(g, ch, color, x, y) {
   const rows = MINI[ch];
   if (!rows) return;
   for (let j = 0; j < 5; j++) for (let i = 0; i < 3; i++) if (rows[j][i] === '1') px(g, color, x + i, y + j, 1, 1);

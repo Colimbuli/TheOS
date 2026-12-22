@@ -13,7 +13,22 @@
   #wrap { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
   #screen { display: block; background: #000; outline: none; image-rendering: pixelated; image-rendering: crisp-edges; }
 
-  #touch { display: none; }
+  #touch, #touch2 { display: none; }
+  /* Zwei Spieler am selben Gerät: links Spieler 1, rechts Spieler 2 */
+  body.touch.duell #touch2 { display: flex; justify-content: space-between; align-items: center;
+    width: 100%; max-width: 560px; height: 160px; padding: 0 24px; box-sizing: border-box; }
+  body.touch.duell #touch > #btns, body.touch.duell #btnM { opacity: .35; }
+  @media (orientation: landscape) {
+    body.touch.duell #touch2 { position: fixed; right: 0; bottom: 8px; left: auto; width: 46%; max-width: none;
+      pointer-events: none; opacity: .75; }
+    body.touch.duell #touch2 > * { pointer-events: auto; }
+    body.touch.duell #touch { left: 0; right: auto; width: 46%; }
+  }
+  #dpad2 { position: relative; width: 120px; height: 120px; touch-action: none; }
+  #dpad2 .arm { position: absolute; background: #2a3148; border: 3px solid #0e1220; border-radius: 10px; }
+  #dpad2 .h { left: 0; right: 0; top: 39px; height: 36px; }
+  #dpad2 .v { top: 0; bottom: 0; left: 39px; width: 36px; }
+  #btnA2 { background: #2f8fc8; }
   body.touch #touch { display: flex; justify-content: space-between; align-items: center;
     width: 100%; max-width: 560px; height: 200px; padding: 0 24px; box-sizing: border-box; }
   @media (orientation: landscape) {
@@ -41,6 +56,11 @@
     <div id="dpad"><div class="arm h"></div><div class="arm v"></div></div>
     <div class="btn small" id="btnM" title="Menü">&#9776;</div>
     <div id="btns"><div class="btn small" id="btnG" title="Trennen/Sammeln" style="display:none">&#8916;</div><div class="btn small" id="btnS">&#8644;</div><div class="btn" id="btnB">B</div><div class="btn" id="btnA">A</div></div>
+  </div>
+  <!-- Schneeballschlacht: Spieler 2 bekommt rechts ein eigenes Steuerkreuz -->
+  <div id="touch2">
+    <div class="btn" id="btnA2" title="Spieler 2 wirft">&#10052;</div>
+    <div id="dpad2"><div class="arm h"></div><div class="arm v"></div></div>
   </div>
 </div>
 <script type="module" src="src/main.js"></script>
